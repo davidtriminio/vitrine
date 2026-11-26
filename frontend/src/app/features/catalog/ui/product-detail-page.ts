@@ -11,6 +11,7 @@ import { SettingsStore } from '../../../core/settings/settings-store';
 import { BadgeComponent } from '../../../shared/ui/badge/badge';
 import { WhatsappIconComponent } from '../../../shared/ui/whatsapp-icon/whatsapp-icon';
 import { MoneyPipe } from '../../../shared/pipes/money-pipe';
+import { SafeImageComponent } from '../../../shared/ui/safe-image/safe-image';
 import { Product } from '../domain/catalog-models';
 import { CatalogRepository } from '../infrastructure/catalog-repository';
 import { WhatsappService } from '../application/whatsapp-service';
@@ -26,6 +27,7 @@ import { WhatsappService } from '../application/whatsapp-service';
     LucideShare2,
     BadgeComponent,
     WhatsappIconComponent,
+    SafeImageComponent,
     MoneyPipe,
     TPipe,
   ],
@@ -49,10 +51,8 @@ import { WhatsappService } from '../application/whatsapp-service';
         </div>
       } @else if (product(); as p) {
         <div class="mt-6 grid gap-8 md:grid-cols-2">
-          <div class="overflow-hidden rounded-lg bg-surface-2">
-            @if (p.images.length > 0) {
-              <img [src]="p.images[0]" [alt]="p.name" class="aspect-[4/5] w-full object-cover" />
-            }
+          <div class="aspect-[4/5] w-full overflow-hidden rounded-lg bg-surface-2">
+            <app-safe-image [src]="p.images[0]" [alt]="p.name" [eager]="true" />
           </div>
 
           <div>

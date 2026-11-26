@@ -15,6 +15,8 @@ export const es = {
   'catalog.categoriesLabel': 'Categorías',
   'catalog.searchPlaceholder': 'Buscá por nombre o número (Ref.)',
   'catalog.allCategories': 'Todas',
+  'image.missing': 'Sin imagen',
+  'image.failed': 'No se pudo cargar la imagen',
   'offers.carouselLabel': 'Ofertas vigentes',
   'offers.previous': 'Oferta anterior',
   'offers.next': 'Oferta siguiente',

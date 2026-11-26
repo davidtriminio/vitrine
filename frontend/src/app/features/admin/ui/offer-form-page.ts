@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { FormField, form, required } from '@angular/forms/signals';
 import { AppError } from '../../../core/errors/app-error';
 import { TPipe } from '../../../core/i18n/t-pipe';
+import { SafeImageComponent } from '../../../shared/ui/safe-image/safe-image';
 import { ButtonComponent } from '../../../shared/ui/button/button';
 import { OfferIconComponent, OFFER_ICONS } from '../../../shared/ui/offer-icon/offer-icon';
 import { Category } from '../../catalog/domain/catalog-models';
@@ -68,7 +69,7 @@ function defaultModel(): OfferFormModel {
 @Component({
   selector: 'app-offer-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FormField, ButtonComponent, ImageInputComponent, OfferIconComponent, TPipe],
+  imports: [RouterLink, FormField, ButtonComponent, ImageInputComponent, OfferIconComponent, SafeImageComponent, TPipe],
   template: `
     <div class="mx-auto max-w-2xl px-4 py-6">
       <h1 class="text-2xl font-bold text-fg">
@@ -146,11 +147,9 @@ function defaultModel(): OfferFormModel {
                       [checked]="model().productIds.includes(product.id)"
                       (change)="toggleProduct(product.id)"
                     />
-                    @if (product.image) {
-                      <img [src]="product.image" alt="" loading="lazy" class="h-9 w-9 shrink-0 rounded object-cover" />
-                    } @else {
-                      <span class="h-9 w-9 shrink-0 rounded bg-muted"></span>
-                    }
+                    <span class="block h-9 w-9 shrink-0 overflow-hidden rounded">
+                      <app-safe-image [src]="product.image" [compact]="true" />
+                    </span>
                     <span class="line-clamp-2 leading-tight">{{ product.name }}</span>
                   </label>
                 } @empty {

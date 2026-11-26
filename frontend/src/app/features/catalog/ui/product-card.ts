@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TPipe } from '../../../core/i18n/t-pipe';
+import { SafeImageComponent } from '../../../shared/ui/safe-image/safe-image';
 import { BadgeComponent } from '../../../shared/ui/badge/badge';
 import { OfferIconComponent } from '../../../shared/ui/offer-icon/offer-icon';
 import { MoneyPipe } from '../../../shared/pipes/money-pipe';
@@ -10,7 +11,7 @@ import { Product, hasMultiplePrices } from '../domain/catalog-models';
 @Component({
   selector: 'app-product-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, BadgeComponent, OfferIconComponent, MoneyPipe, TPipe],
+  imports: [RouterLink, SafeImageComponent, BadgeComponent, OfferIconComponent, MoneyPipe, TPipe],
   template: `
     <article class="vibe-card group flex h-full flex-col">
       <a
@@ -18,14 +19,11 @@ import { Product, hasMultiplePrices } from '../domain/catalog-models';
         class="flex cursor-pointer flex-col focus-visible:outline-offset-4"
       >
         <div class="relative aspect-[4/5] overflow-hidden rounded-lg bg-surface-2">
-          @if (product().images.length > 0) {
-            <img
-              [src]="product().images[0]"
-              [alt]="product().name"
-              loading="lazy"
-              class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-            />
-          }
+          <app-safe-image
+            [src]="product().images[0]"
+            [alt]="product().name"
+            fit="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+          />
           @if (product().price.hasDiscount) {
             <div class="vibe-offer-badge absolute left-3 top-3">
               <app-badge tone="offer">

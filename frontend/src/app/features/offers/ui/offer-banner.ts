@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { OfferBanner } from '../../catalog/domain/catalog-models';
 import { TPipe } from '../../../core/i18n/t-pipe';
 import { OfferIconComponent } from '../../../shared/ui/offer-icon/offer-icon';
@@ -17,11 +17,12 @@ import { OfferIconComponent } from '../../../shared/ui/offer-icon/offer-icon';
       class="vibe-banner relative flex min-h-72 items-center justify-center overflow-hidden rounded-lg text-center sm:min-h-96"
       [style.background-color]="offer().bannerBackgroundColor || 'var(--color-primary)'"
     >
-      @if (offer().bannerImageUrl) {
+      @if (imageUrl(); as photo) {
         <!-- Full-bleed cover photo with a light, even scrim so centered text stays legible. -->
         <img
-          [src]="offer().bannerImageUrl"
+          [src]="photo"
           alt=""
+          (error)="failedUrl.set(photo)"
           class="absolute inset-0 h-full w-full object-cover"
         />
         <div class="absolute inset-0 bg-black/30"></div>
@@ -61,8 +62,12 @@ export class OfferBannerComponent {
   readonly cta = input(false);
 
   // Over a photo we need light text; over a solid brand color we use the token pair.
-  protected readonly titleColor = computed(() => (this.offer().bannerImageUrl ? 'text-white' : 'text-primary-fg'));
-  protected readonly subtitleColor = computed(() =>
-    this.offer().bannerImageUrl ? 'text-white/90' : 'text-primary-fg/80',
-  );
+  // A dead photo link falls back to the solid brand color (and its readable text color).
+  protected readonly failedUrl = signal<string | null>(null);
+  protected readonly imageUrl = computed(() => {
+    const url = this.offer().bannerImageUrl?.trim() ?? '';
+    return url && url !== this.failedUrl() ? url : null;
+  });
+  protected readonly titleColor = computed(() => (this.imageUrl() ? 'text-white' : 'text-primary-fg'));
+  protected readonly subtitleColor = computed(() => (this.imageUrl() ? 'text-white/90' : 'text-primary-fg/80'));
 }
