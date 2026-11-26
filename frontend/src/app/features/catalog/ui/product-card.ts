@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TPipe } from '../../../core/i18n/t-pipe';
 import { BadgeComponent } from '../../../shared/ui/badge/badge';
@@ -12,57 +12,83 @@ import { Product, hasMultiplePrices } from '../domain/catalog-models';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, BadgeComponent, OfferIconComponent, MoneyPipe, TPipe],
   template: `
-    <a
-      [routerLink]="['/producto', product().id]"
-      class="vibe-card group flex h-full cursor-pointer flex-col focus-visible:outline-offset-4"
-    >
-      <div class="relative aspect-[4/5] overflow-hidden rounded-lg bg-surface-2">
-        @if (product().images.length > 0) {
-          <img
-            [src]="product().images[0]"
-            [alt]="product().name"
-            loading="lazy"
-            class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-          />
-        }
-        @if (product().price.hasDiscount) {
-          <div class="vibe-offer-badge absolute left-3 top-3">
-            <app-badge tone="offer">
-              @if (product().price.appliedOffer?.iconName; as icon) {
-                <app-offer-icon [name]="icon" [size]="13" />
-              }
-              {{ 'product.offerBadge' | t }}
-            </app-badge>
+    <article class="vibe-card group flex h-full flex-col">
+      <a
+        [routerLink]="['/producto', product().id]"
+        class="flex cursor-pointer flex-col focus-visible:outline-offset-4"
+      >
+        <div class="relative aspect-[4/5] overflow-hidden rounded-lg bg-surface-2">
+          @if (product().images.length > 0) {
+            <img
+              [src]="product().images[0]"
+              [alt]="product().name"
+              loading="lazy"
+              class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+            />
+          }
+          @if (product().price.hasDiscount) {
+            <div class="vibe-offer-badge absolute left-3 top-3">
+              <app-badge tone="offer">
+                @if (product().price.appliedOffer?.iconName; as icon) {
+                  <app-offer-icon [name]="icon" [size]="13" />
+                }
+                {{ 'product.offerBadge' | t }}
+              </app-badge>
+            </div>
+          }
+        </div>
+
+        <div class="flex flex-col items-center px-1 pt-4 text-center">
+          <h3 class="line-clamp-2 text-[13px] font-medium uppercase leading-snug tracking-[0.12em] text-fg">
+            {{ product().name }}
+          </h3>
+          <p class="mt-1 text-[11px] tabular-nums tracking-wide text-fg-muted">
+            {{ 'product.reference' | t: { sku: product().sku } }}
+          </p>
+        </div>
+      </a>
+
+      <div class="mt-auto flex flex-col items-center px-1 pt-2 text-center">
+        @if (multiplePrices()) {
+          <!-- One button per price option; picking one updates the price shown below. -->
+          <div class="mb-2 flex flex-wrap justify-center gap-1.5" role="radiogroup" [attr.aria-label]="'product.chooseSize' | t">
+            @for (variant of product().variants; track $index; let i = $index) {
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="i === selectedIndex()"
+                (click)="selectedIndex.set(i)"
+                class="rounded-md border px-2.5 py-1 text-xs transition-colors"
+                [class]="
+                  i === selectedIndex()
+                    ? 'border-accent bg-accent text-accent-fg'
+                    : 'border-muted bg-surface text-fg hover:bg-surface-2'
+                "
+              >
+                {{ variant.name }}
+              </button>
+            }
           </div>
         }
-      </div>
-
-      <div class="flex flex-1 flex-col items-center px-1 pt-4 text-center">
-        <h3 class="line-clamp-2 text-[13px] font-medium uppercase leading-snug tracking-[0.12em] text-fg">
-          {{ product().name }}
-        </h3>
-        <p class="mt-1 text-[11px] tabular-nums tracking-wide text-fg-muted">
-          {{ 'product.reference' | t: { sku: product().sku } }}
-        </p>
-
-        <div class="mt-auto flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 pt-2">
-          @if (multiplePrices()) {
-            <span class="text-xs text-fg-muted">{{ 'product.fromPrice' | t }}</span>
-          }
+        <div class="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5">
           <span class="text-base font-semibold text-fg">
-            {{ product().price.finalPrice | money }}
+            {{ selectedPrice().finalPrice | money }}
           </span>
-          @if (product().price.hasDiscount) {
+          @if (selectedPrice().hasDiscount) {
             <span class="text-xs text-fg-muted line-through">
-              {{ product().price.basePrice | money }}
+              {{ selectedPrice().basePrice | money }}
             </span>
           }
         </div>
       </div>
-    </a>
+    </article>
   `,
 })
 export class ProductCardComponent {
   readonly product = input.required<Product>();
   protected readonly multiplePrices = computed(() => hasMultiplePrices(this.product()));
+  protected readonly selectedIndex = signal(0);
+  protected readonly selectedPrice = computed(
+    () => this.product().variants[this.selectedIndex()]?.price ?? this.product().price,
+  );
 }
