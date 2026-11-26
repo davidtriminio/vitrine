@@ -75,6 +75,9 @@ public interface ICategoryRepository
 
     Task<bool> HasProductsAsync(Guid categoryId, CancellationToken ct = default);
 
+    /// <summary>Number of active (visible in the catalog) products per category id; empty categories are absent.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> GetActiveProductCountsAsync(CancellationToken ct = default);
+
     Task AddAsync(Category category, CancellationToken ct = default);
 
     void Update(Category category);

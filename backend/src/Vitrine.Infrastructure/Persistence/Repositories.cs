@@ -112,6 +112,13 @@ public sealed class CategoryRepository : ICategoryRepository
     public Task<bool> HasProductsAsync(Guid categoryId, CancellationToken ct = default) =>
         _db.Products.AnyAsync(p => p.CategoryId == categoryId, ct);
 
+    public async Task<IReadOnlyDictionary<Guid, int>> GetActiveProductCountsAsync(CancellationToken ct = default) =>
+        await _db.Products
+            .Where(p => p.IsActive)
+            .GroupBy(p => p.CategoryId)
+            .Select(g => new { CategoryId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.CategoryId, x => x.Count, ct);
+
     public async Task AddAsync(Category category, CancellationToken ct = default) =>
         await _db.Categories.AddAsync(category, ct);
 

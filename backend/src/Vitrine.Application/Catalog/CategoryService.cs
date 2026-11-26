@@ -29,7 +29,10 @@ public sealed class CategoryService : ICategoryService
     public async Task<IReadOnlyList<CategoryResponse>> ListAsync(CancellationToken ct = default)
     {
         var categories = await _categories.GetAllAsync(ct);
-        return categories.Select(CatalogMapper.ToResponse).ToList();
+        var counts = await _categories.GetActiveProductCountsAsync(ct);
+        return categories
+            .Select(c => CatalogMapper.ToResponse(c) with { ProductCount = counts.GetValueOrDefault(c.Id) })
+            .ToList();
     }
 
     public async Task<CategoryResponse> CreateAsync(CreateCategoryRequest request, CancellationToken ct = default)

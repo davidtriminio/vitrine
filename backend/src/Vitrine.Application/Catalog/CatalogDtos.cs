@@ -73,7 +73,8 @@ public sealed record UpdateProductRequest(
 
 public sealed record SkuSuggestionResponse(string Sku);
 
-public sealed record CategoryResponse(Guid Id, string Name, string Slug);
+/// <summary><c>ProductCount</c> counts active products; it is filled by the list endpoint (0 elsewhere).</summary>
+public sealed record CategoryResponse(Guid Id, string Name, string Slug, int ProductCount = 0);
 
 public sealed record CreateCategoryRequest(string Name, string Slug);
 
