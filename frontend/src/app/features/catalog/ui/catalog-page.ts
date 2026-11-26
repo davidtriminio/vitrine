@@ -1,19 +1,30 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideSearch } from '@lucide/angular';
 import { TPipe } from '../../../core/i18n/t-pipe';
 import { SettingsStore } from '../../../core/settings/settings-store';
 import { ButtonComponent } from '../../../shared/ui/button/button';
 import { OfferBannerComponent } from '../../offers/ui/offer-banner';
+import { OffersModalComponent } from '../../offers/ui/offers-modal';
 import { ProductSort } from '../domain/catalog-models';
 import { CatalogStore } from '../application/catalog-store';
 import { ProductCardComponent } from './product-card';
+
+const OFFERS_SEEN_KEY = 'vitrine.offersModalSeen';
 
 /** Smart container for the public catalog: hero, offers, category tabs and product grid. */
 @Component({
   selector: 'app-catalog-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ProductCardComponent, OfferBannerComponent, ButtonComponent, LucideSearch, TPipe],
+  imports: [
+    RouterLink,
+    ProductCardComponent,
+    OfferBannerComponent,
+    OffersModalComponent,
+    ButtonComponent,
+    LucideSearch,
+    TPipe,
+  ],
   template: `
     <!-- Hero: brand image when configured, otherwise a soft blush panel -->
     @if (settings.brand()?.hero?.title) {
@@ -47,14 +58,26 @@ import { ProductCardComponent } from './product-card';
 
     <div id="catalogo" class="mx-auto max-w-6xl scroll-mt-20 px-4 py-10 sm:px-6">
       <!-- Offer banners -->
-      @if (store.offers().length > 0) {
+      @if (store.offers().length > 1) {
+        <!-- Several offers: a compact trigger plus a modal (opened once per session). -->
+        <div class="mb-10 flex justify-center">
+          <button
+            type="button"
+            (click)="offersOpen.set(true)"
+            class="cursor-pointer bg-primary-strong px-8 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-white"
+          >
+            {{ 'catalog.offersButton' | t: { count: store.offers().length } }}
+          </button>
+        </div>
+        <app-offers-modal [open]="offersOpen()" [offers]="store.offers()" (closed)="closeOffers()" />
+      } @else if (store.offers().length === 1) {
         <div class="mb-10 grid gap-4">
           @for (offer of store.offers(); track offer.id) {
             <a
               [routerLink]="['/promocion', offer.id]"
               class="block overflow-hidden rounded-lg transition-transform hover:-translate-y-0.5 focus-visible:-translate-y-0.5"
             >
-              <app-offer-banner [offer]="offer" />
+              <app-offer-banner [offer]="offer" [cta]="true" />
             </a>
           }
         </div>
@@ -83,15 +106,17 @@ import { ProductCardComponent } from './product-card';
               </button>
             </li>
           }
-          <li>
-            <button
-              type="button"
-              (click)="store.toggleOnlyOffer()"
-              [class]="tabClass(store.filters().onlyOnOffer)"
-            >
-              {{ 'catalog.onlyOnOffer' | t }}
-            </button>
-          </li>
+          @if (store.offers().length > 0 || store.filters().onlyOnOffer) {
+            <li>
+              <button
+                type="button"
+                (click)="store.toggleOnlyOffer()"
+                [class]="tabClass(store.filters().onlyOnOffer)"
+              >
+                {{ 'catalog.onlyOnOffer' | t }}
+              </button>
+            </li>
+          }
         </ul>
       </nav>
 
@@ -202,6 +227,21 @@ export class CatalogPage implements OnInit {
   protected readonly store = inject(CatalogStore);
   protected readonly settings = inject(SettingsStore);
   protected readonly skeletons = Array.from({ length: 8 });
+  protected readonly offersOpen = signal(false);
+
+  constructor() {
+    // With several offers, show them once per browser session in a modal.
+    effect(() => {
+      if (this.store.offers().length > 1 && !sessionStorage.getItem(OFFERS_SEEN_KEY)) {
+        sessionStorage.setItem(OFFERS_SEEN_KEY, '1');
+        this.offersOpen.set(true);
+      }
+    });
+  }
+
+  closeOffers(): void {
+    this.offersOpen.set(false);
+  }
 
   ngOnInit(): void {
     this.store.loadReferenceData();
