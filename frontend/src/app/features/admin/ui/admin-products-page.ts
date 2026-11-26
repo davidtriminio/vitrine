@@ -47,7 +47,7 @@ import { AdminNavComponent } from './admin-nav';
             <tr>
               <th class="px-4 py-3 font-semibold">{{ 'admin.name' | t }}</th>
               <th class="px-4 py-3 font-semibold">{{ 'admin.sku' | t }}</th>
-              <th class="px-4 py-3 font-semibold">{{ 'admin.basePrice' | t }}</th>
+              <th class="px-4 py-3 font-semibold">{{ 'admin.prices' | t }}</th>
               <th class="px-4 py-3 font-semibold">{{ 'admin.active' | t }}</th>
               <th class="px-4 py-3"></th>
             </tr>
@@ -57,7 +57,12 @@ import { AdminNavComponent } from './admin-nav';
               <tr class="border-t border-muted">
                 <td class="px-4 py-3 font-medium text-fg">{{ product.name }}</td>
                 <td class="px-4 py-3 text-fg-muted">{{ product.sku }}</td>
-                <td class="px-4 py-3 text-fg">{{ product.price.basePrice | money }}</td>
+                <td class="px-4 py-3 text-fg">
+                  @if (product.variants.length > 1) {
+                    <span class="text-xs text-fg-muted">{{ 'product.fromPrice' | t }}</span>
+                  }
+                  {{ product.price.basePrice | money }}
+                </td>
                 <td class="px-4 py-3">
                   @if (product.isActive) {
                     <app-badge tone="category">{{ 'admin.status.active' | t }}</app-badge>

@@ -25,7 +25,9 @@ export interface ProductWriteRequest {
   sku: string;
   description: string;
   categoryId: string;
+  /** Ignored by the API when `variants` is sent; kept for single-price compatibility. */
   basePrice: number;
+  variants: { name: string | null; price: number }[];
   images: string[];
   attributes: { key: string; value: string }[];
   isActive: boolean;

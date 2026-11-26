@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { Product } from '../domain/catalog-models';
 import { WhatsappService } from './whatsapp-service';
 
+const PRICE = {
+  currency: 'LPS',
+  basePrice: 850,
+  finalPrice: 722.5,
+  savings: 127.5,
+  hasDiscount: true,
+  appliedOffer: null,
+};
+
 function buildProduct(): Product {
   return {
     id: 'p1',
@@ -12,14 +21,8 @@ function buildProduct(): Product {
     categoryName: 'Ramos',
     images: ['https://img/1.jpg'],
     attributes: [{ key: 'Color', value: 'Rosa' }],
-    price: {
-      currency: 'LPS',
-      basePrice: 850,
-      finalPrice: 722.5,
-      savings: 127.5,
-      hasDiscount: true,
-      appliedOffer: null,
-    },
+    price: PRICE,
+    variants: [{ name: null, price: PRICE }],
     isActive: true,
   };
 }
@@ -38,5 +41,13 @@ describe('WhatsappService', () => {
     expect(text).toContain('Ramo primaveral (FLR-001)');
     expect(text).toContain('Color: Rosa');
     expect(text).toContain('Para el sábado');
+  });
+
+  it('uses the chosen variant name and price', () => {
+    const variant = { name: 'Grande', price: { ...PRICE, finalPrice: 1500 } };
+    const link = service.buildLink('50499998888', buildProduct(), '', variant);
+    const text = decodeURIComponent(link.split('text=')[1]);
+    expect(text).toContain('Tamaño: Grande');
+    expect(text).toContain('Precio: L 1500.00');
   });
 });

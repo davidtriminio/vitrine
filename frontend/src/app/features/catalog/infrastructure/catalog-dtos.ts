@@ -2,10 +2,25 @@ import {
   Category,
   OfferBanner,
   Paged,
+  Price,
   Product,
 } from '../domain/catalog-models';
 
 /** DTO mirrors of the API contract. Kept separate from domain models on purpose. */
+export interface PriceDto {
+  currency: string;
+  basePrice: number;
+  finalPrice: number;
+  savings: number;
+  hasDiscount: boolean;
+  appliedOffer: { id: string; name: string; type: string; value: number; iconName: string | null } | null;
+}
+
+export interface ProductVariantDto {
+  name: string | null;
+  price: PriceDto;
+}
+
 export interface ProductDto {
   id: string;
   name: string;
@@ -15,15 +30,20 @@ export interface ProductDto {
   categoryName: string;
   images: string[];
   attributes: { key: string; value: string }[];
-  price: {
-    currency: string;
-    basePrice: number;
-    finalPrice: number;
-    savings: number;
-    hasDiscount: boolean;
-    appliedOffer: { id: string; name: string; type: string; value: number; iconName: string | null } | null;
-  };
+  price: PriceDto;
+  variants?: ProductVariantDto[];
   isActive: boolean;
+}
+
+function mapPrice(dto: PriceDto): Price {
+  return {
+    currency: dto.currency,
+    basePrice: dto.basePrice,
+    finalPrice: dto.finalPrice,
+    savings: dto.savings,
+    hasDiscount: dto.hasDiscount,
+    appliedOffer: dto.appliedOffer,
+  };
 }
 
 export interface PagedDto<T> {
@@ -62,14 +82,11 @@ export function mapProduct(dto: ProductDto): Product {
     categoryName: dto.categoryName,
     images: dto.images ?? [],
     attributes: dto.attributes ?? [],
-    price: {
-      currency: dto.price.currency,
-      basePrice: dto.price.basePrice,
-      finalPrice: dto.price.finalPrice,
-      savings: dto.price.savings,
-      hasDiscount: dto.price.hasDiscount,
-      appliedOffer: dto.price.appliedOffer,
-    },
+    price: mapPrice(dto.price),
+    // Older API responses carry no variants: treat them as a single unnamed price.
+    variants: dto.variants?.length
+      ? dto.variants.map((variant) => ({ name: variant.name, price: mapPrice(variant.price) }))
+      : [{ name: null, price: mapPrice(dto.price) }],
     isActive: dto.isActive,
   };
 }

@@ -1,6 +1,16 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { FormField, form, max, maxLength, min, minLength, pattern, required } from '@angular/forms/signals';
+import {
+  FormField,
+  applyEach,
+  form,
+  max,
+  maxLength,
+  min,
+  minLength,
+  pattern,
+  required,
+} from '@angular/forms/signals';
 import { AppError } from '../../../core/errors/app-error';
 import { TranslationKey } from '../../../core/i18n/es';
 import { TPipe } from '../../../core/i18n/t-pipe';
@@ -10,22 +20,29 @@ import { Category, ProductAttribute } from '../../catalog/domain/catalog-models'
 import { AdminRepository, ProductWriteRequest } from '../infrastructure/admin-repository';
 import { ImageInputComponent } from './image-input';
 
+interface VariantFormModel {
+  name: string;
+  price: number | null;
+}
+
 interface ProductFormModel {
   name: string;
   sku: string;
   description: string;
   categoryId: string;
-  basePrice: number | null;
+  variants: VariantFormModel[];
   imageUrl: string;
   isActive: boolean;
 }
+
+const MAX_VARIANTS = 12;
 
 const EMPTY_MODEL: ProductFormModel = {
   name: '',
   sku: '',
   description: '',
   categoryId: '',
-  basePrice: null,
+  variants: [{ name: '', price: null }],
   imageUrl: '',
   isActive: true,
 };
@@ -49,37 +66,86 @@ const EMPTY_MODEL: ProductFormModel = {
           }
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label for="sku" class="text-sm font-medium text-fg">{{ 'admin.sku' | t }} *</label>
-            <input
-              id="sku"
-              inputmode="numeric"
-              placeholder="001"
-              [formField]="productForm.sku"
-              [class]="inputClass"
-            />
-            @if (errorOf(productForm.sku())) {
-              <p class="mt-1 text-xs text-danger">{{ errorOf(productForm.sku()) }}</p>
-            } @else {
-              <p class="mt-1 text-xs text-fg-muted">{{ 'admin.skuHint' | t }}</p>
-            }
-          </div>
-          <div>
-            <label for="basePrice" class="text-sm font-medium text-fg">
-              {{ 'admin.basePrice' | t }} *
-            </label>
-            <input
-              id="basePrice"
-              type="number"
-              [formField]="productForm.basePrice"
-              [class]="inputClass"
-            />
-            @if (errorOf(productForm.basePrice())) {
-              <p class="mt-1 text-xs text-danger">{{ errorOf(productForm.basePrice()) }}</p>
-            }
-          </div>
+        <div>
+          <label for="sku" class="text-sm font-medium text-fg">{{ 'admin.sku' | t }} *</label>
+          <input
+            id="sku"
+            inputmode="numeric"
+            placeholder="001"
+            [formField]="productForm.sku"
+            [class]="inputClass"
+          />
+          @if (errorOf(productForm.sku())) {
+            <p class="mt-1 text-xs text-danger">{{ errorOf(productForm.sku()) }}</p>
+          } @else {
+            <p class="mt-1 text-xs text-fg-muted">{{ 'admin.skuHint' | t }}</p>
+          }
         </div>
+
+        <fieldset class="rounded-lg border border-muted p-4">
+          <legend class="px-1 text-sm font-medium text-fg">{{ 'admin.prices' | t }} *</legend>
+          <p class="text-xs text-fg-muted">{{ 'admin.pricesHint' | t }}</p>
+
+          <div class="mt-3 space-y-3">
+            @for (variant of productForm.variants; track $index; let i = $index) {
+              <div class="flex items-start gap-2">
+                <div class="min-w-0 flex-1">
+                  @if (i === 0) {
+                    <label class="text-xs text-fg-muted" [for]="'variant-name-' + i">
+                      {{ 'admin.variantName' | t }}
+                    </label>
+                  }
+                  <input
+                    [id]="'variant-name-' + i"
+                    [formField]="variant.name"
+                    [placeholder]="'admin.variantNamePlaceholder' | t"
+                    [class]="inputClass"
+                  />
+                </div>
+                <div class="w-32 shrink-0">
+                  @if (i === 0) {
+                    <label class="text-xs text-fg-muted" [for]="'variant-price-' + i">
+                      {{ 'admin.variantPrice' | t }}
+                    </label>
+                  }
+                  <input
+                    [id]="'variant-price-' + i"
+                    type="number"
+                    [formField]="variant.price"
+                    [class]="inputClass"
+                  />
+                  @if (errorOf(variant.price())) {
+                    <p class="mt-1 text-xs text-danger">{{ errorOf(variant.price()) }}</p>
+                  }
+                </div>
+                @if (variantCount() > 1) {
+                  <button
+                    type="button"
+                    (click)="removeVariant(i)"
+                    class="rounded-md border border-muted px-2 py-2.5 text-xs text-fg-muted hover:text-danger"
+                    [class.mt-5]="i === 0"
+                  >
+                    {{ 'admin.removeVariant' | t }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          @if (variantsError(); as message) {
+            <p class="mt-2 text-xs text-danger">{{ message }}</p>
+          }
+
+          @if (variantCount() < maxVariants) {
+            <button
+              type="button"
+              (click)="addVariant()"
+              class="mt-3 rounded-md border border-muted px-3 py-2 text-sm text-fg hover:bg-surface-2"
+            >
+              + {{ 'admin.addVariant' | t }}
+            </button>
+          }
+        </fieldset>
 
         <div>
           <label for="category" class="text-sm font-medium text-fg">
@@ -132,7 +198,7 @@ const EMPTY_MODEL: ProductFormModel = {
         <div class="flex gap-2">
           <app-button
             [loading]="submitting()"
-            [disabled]="productForm().invalid()"
+            [disabled]="productForm().invalid() || !!variantsError()"
             (click)="submit()"
           >
             {{ 'admin.save' | t }}
@@ -172,14 +238,51 @@ export class ProductFormPage implements OnInit {
     required(path.sku, { message: 'admin.field.required' });
     pattern(path.sku, /^\d+$/, { message: 'admin.skuInvalid' });
     required(path.categoryId, { message: 'admin.field.required' });
-    required(path.basePrice, { message: 'admin.field.required' });
-    min(path.basePrice, 0.01, { message: 'admin.field.priceMin' });
-    max(path.basePrice, 9_999_999.99, { message: 'admin.field.priceMax' });
+    applyEach(path.variants, (variant) => {
+      maxLength(variant.name, 40, { message: 'admin.field.variantNameMax' });
+      required(variant.price, { message: 'admin.field.required' });
+      min(variant.price, 0.01, { message: 'admin.field.priceMin' });
+      max(variant.price, 9_999_999.99, { message: 'admin.field.priceMax' });
+    });
     required(path.description, { message: 'admin.field.required' });
     minLength(path.description, 10, { message: 'admin.field.descriptionMin' });
     maxLength(path.description, 2000, { message: 'admin.field.descriptionMax' });
     required(path.imageUrl, { message: 'admin.field.imageRequired' });
   });
+
+  protected readonly maxVariants = MAX_VARIANTS;
+  protected readonly variantCount = computed(() => this.model().variants.length);
+
+  /** Cross-field rule: several prices need unique names. Null when valid. */
+  protected readonly variantsError = computed<string | null>(() => {
+    const variants = this.model().variants;
+    if (variants.length < 2) {
+      return null;
+    }
+    const names = variants.map((variant) => variant.name.trim().toLowerCase());
+    if (names.some((name) => name.length === 0)) {
+      return this.translations.t('admin.variantNameRequired');
+    }
+    return new Set(names).size === names.length
+      ? null
+      : this.translations.t('admin.variantNameDuplicate');
+  });
+
+  addVariant(): void {
+    this.model.update((current) =>
+      current.variants.length >= MAX_VARIANTS
+        ? current
+        : { ...current, variants: [...current.variants, { name: '', price: null }] },
+    );
+  }
+
+  removeVariant(index: number): void {
+    this.model.update((current) =>
+      current.variants.length <= 1
+        ? current
+        : { ...current, variants: current.variants.filter((_, i) => i !== index) },
+    );
+  }
 
   /** First validation message of a touched field (message holds an i18n key), or null. */
   protected errorOf(state: {
@@ -206,7 +309,10 @@ export class ProductFormPage implements OnInit {
             sku: product.sku,
             description: product.description,
             categoryId: product.categoryId,
-            basePrice: product.price.basePrice,
+            variants: product.variants.map((variant) => ({
+              name: variant.name ?? '',
+              price: variant.price.basePrice,
+            })),
             imageUrl: product.images[0] ?? '',
             isActive: product.isActive,
           });
@@ -229,7 +335,7 @@ export class ProductFormPage implements OnInit {
   }
 
   submit(): void {
-    if (this.productForm().invalid()) {
+    if (this.productForm().invalid() || this.variantsError()) {
       return;
     }
 
@@ -242,7 +348,11 @@ export class ProductFormPage implements OnInit {
       sku: values.sku,
       description: values.description,
       categoryId: values.categoryId,
-      basePrice: Number(values.basePrice ?? 0),
+      basePrice: Number(values.variants[0]?.price ?? 0),
+      variants: values.variants.map((variant) => ({
+        name: variant.name.trim() || null,
+        price: Number(variant.price ?? 0),
+      })),
       images: values.imageUrl.trim() ? [values.imageUrl.trim()] : [],
       attributes: this.existingAttributes,
       isActive: values.isActive,

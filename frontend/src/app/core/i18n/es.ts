@@ -3,13 +3,16 @@
  * user-facing Spanish text. Adding a language = adding a sibling dictionary.
  */
 export const es = {
-  'app.brandFallback': 'Vitrine',
+  'app.brandFallback': 'Atelier Floral',
+  'app.tagline': 'Donde cada detalle cuenta',
   'app.loading': 'Cargando…',
 
   'nav.catalog': 'Catálogo',
   'nav.admin': 'Administración',
 
   'catalog.title': 'Catálogo',
+  'catalog.heroCta': 'Ver catálogo',
+  'catalog.categoriesLabel': 'Categorías',
   'catalog.searchPlaceholder': 'Buscá por nombre o número (Ref.)',
   'catalog.allCategories': 'Todas',
   'catalog.onlyOnOffer': 'Solo ofertas',
@@ -31,6 +34,8 @@ export const es = {
   'product.offerBadge': 'Oferta',
   'product.reference': 'Ref. {sku}',
   'product.from': 'Antes',
+  'product.fromPrice': 'Desde',
+  'product.chooseSize': 'Elegí el tamaño',
   'product.notFound': 'Producto no encontrado.',
   'product.backToCatalog': 'Volver al catálogo',
   'product.characteristics': 'Características',
@@ -51,8 +56,6 @@ export const es = {
   'promotion.next': 'Siguientes',
   'promotion.page': 'Página {page} de {total}',
 
-  'sidebar.offers': 'Ofertas',
-  'sidebar.noOffers': 'No hay ofertas activas.',
 
   'admin.loginTitle': 'Ingresar',
   'admin.username': 'Usuario',
@@ -70,6 +73,18 @@ export const es = {
   'admin.description': 'Descripción',
   'admin.category': 'Categoría',
   'admin.basePrice': 'Precio base (L)',
+  'admin.prices': 'Precios',
+  'admin.pricesHint': 'Un solo precio, o varios con nombre (ej. Pequeño, Mediano, Grande o SM, M, XL).',
+  'admin.variantName': 'Nombre (opcional)',
+  'admin.variantNamePlaceholder': 'Ej. Mediano',
+  'admin.variantPrice': 'Precio (L)',
+  'admin.addVariant': 'Agregar precio',
+  'admin.removeVariant': 'Quitar',
+  'admin.variantNameRequired': 'Cuando hay varios precios, cada uno necesita un nombre.',
+  'admin.variantNameDuplicate': 'Los nombres de los precios no se pueden repetir.',
+  'admin.field.variantNameMax': 'El nombre admite hasta 40 caracteres.',
+  'admin.showPassword': 'Mostrar contraseña',
+  'admin.hidePassword': 'Ocultar contraseña',
   'admin.active': 'Activo',
   'admin.save': 'Guardar',
   'admin.cancel': 'Cancelar',

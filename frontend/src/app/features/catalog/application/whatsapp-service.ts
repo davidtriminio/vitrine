@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Product } from '../domain/catalog-models';
+import { Product, ProductVariant } from '../domain/catalog-models';
 
 /**
  * Builds a wa.me deep link with a pre-filled order message (product name, SKU/id,
@@ -8,16 +8,26 @@ import { Product } from '../domain/catalog-models';
  */
 @Injectable({ providedIn: 'root' })
 export class WhatsappService {
-  buildLink(whatsappNumber: string, product: Product, customMessage: string): string {
+  buildLink(
+    whatsappNumber: string,
+    product: Product,
+    customMessage: string,
+    variant: ProductVariant | null = null,
+  ): string {
     const lines: string[] = [];
     lines.push(`Hola, me interesa este producto:`);
     lines.push(`• ${product.name} (${product.sku})`);
+
+    if (variant?.name) {
+      lines.push(`• Tamaño: ${variant.name}`);
+    }
 
     for (const attribute of product.attributes) {
       lines.push(`• ${attribute.key}: ${attribute.value}`);
     }
 
-    lines.push(`• Precio: L ${product.price.finalPrice.toFixed(2)}`);
+    const price = variant?.price ?? product.price;
+    lines.push(`• Precio: L ${price.finalPrice.toFixed(2)}`);
 
     if (product.images.length > 0) {
       lines.push(product.images[0]);
