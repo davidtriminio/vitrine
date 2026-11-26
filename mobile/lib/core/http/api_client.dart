@@ -95,7 +95,10 @@ class ApiClient {
         }
         final detail = '${json['detail'] ?? json['title'] ?? ''}';
         if (detail.isNotEmpty) {
-          return AppError(detail, status: response.statusCode, fieldErrors: errors);
+          return AppError(detail,
+              status: response.statusCode,
+              code: json['code'] as String?,
+              fieldErrors: errors);
         }
       }
     } on FormatException {

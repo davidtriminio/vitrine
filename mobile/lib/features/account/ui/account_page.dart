@@ -28,6 +28,23 @@ class _AccountPageState extends State<AccountPage> {
     super.dispose();
   }
 
+  /// Localized text for known backend codes; falls back to the server message.
+  String _messageFor(AppError e) {
+    final key = 'account.error.${e.code}';
+    final text = tr(key);
+    return e.code != null && text != key ? text : e.message;
+  }
+
+  /// Mirrors the backend password policy (10+ chars, upper, lower and digit).
+  String? _validateNew(String? value) {
+    final v = value ?? '';
+    if (v.length < 10) return tr('account.tooShort');
+    final strong = RegExp(r'[A-Z]').hasMatch(v) &&
+        RegExp(r'[a-z]').hasMatch(v) &&
+        RegExp(r'\d').hasMatch(v);
+    return strong ? null : tr('account.error.password.weak');
+  }
+
   Future<void> _change() async {
     if (!_formKey.currentState!.validate()) return;
     final auth = context.read<AuthStore>();
@@ -40,7 +57,7 @@ class _AccountPageState extends State<AccountPage> {
       _confirm.clear();
       showMessage(context, tr('account.changed'));
     } on AppError catch (e) {
-      if (mounted) showMessage(context, e.message, isError: true);
+      if (mounted) showMessage(context, _messageFor(e), isError: true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -81,7 +98,7 @@ class _AccountPageState extends State<AccountPage> {
                   controller: _next,
                   obscureText: true,
                   decoration: InputDecoration(labelText: tr('account.new')),
-                  validator: (v) => (v ?? '').length < 8 ? tr('account.tooShort') : null,
+                  validator: _validateNew,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
