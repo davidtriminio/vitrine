@@ -6,6 +6,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["-C", "frontend", "exec", "ng", "serve", "--port", "4200"],
       "port": 4200
+    },
+    {
+      "name": "vitrine-backend",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "backend/src/Vitrine.Api", "--urls", "http://localhost:5044"],
+      "port": 5044
     }
   ]
 }

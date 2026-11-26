@@ -74,10 +74,11 @@ public sealed class ProductService : IProductService
         var categoryNames = await CategoryNameLookupAsync(ct);
 
         var items = paged.Items
-            .Select(product => CatalogMapper.ToResponse(
+            .Select(product => ToResponse(
                 product,
                 categoryNames.GetValueOrDefault(product.CategoryId, string.Empty),
-                _pricing.CalculatePrice(product, activeOffers, now)))
+                activeOffers,
+                now))
             .ToList();
 
         var pageSize = query.NormalizedPageSize;
@@ -102,7 +103,7 @@ public sealed class ProductService : IProductService
 
     public async Task<ProductResponse> CreateAsync(CreateProductRequest request, CancellationToken ct = default)
     {
-        ProductRules.Validate(request.Name, request.Description, request.BasePrice, request.Images);
+        ProductRules.Validate(request.Name, request.Description, request.BasePrice, request.Images, request.Variants);
         await EnsureCategoryExistsAsync(request.CategoryId, ct);
 
         var sku = Product.NormalizeSku(request.Sku);
@@ -121,7 +122,8 @@ public sealed class ProductService : IProductService
             request.Images,
             CatalogMapper.ToDomainAttributes(request.Attributes),
             request.IsActive,
-            _clock.UtcNow);
+            _clock.UtcNow,
+            CatalogMapper.ToDomainVariants(request.Variants));
 
         await _products.AddAsync(product, ct);
         await _unitOfWork.SaveChangesAsync(ct);
@@ -134,7 +136,7 @@ public sealed class ProductService : IProductService
         var product = await _products.GetByIdAsync(id, ct)
             ?? throw new NotFoundException($"Product '{id}' was not found.");
 
-        ProductRules.Validate(request.Name, request.Description, request.BasePrice, request.Images);
+        ProductRules.Validate(request.Name, request.Description, request.BasePrice, request.Images, request.Variants);
         await EnsureCategoryExistsAsync(request.CategoryId, ct);
 
         var sku = Product.NormalizeSku(request.Sku);
@@ -151,7 +153,8 @@ public sealed class ProductService : IProductService
             Money.Of(request.BasePrice),
             request.Images ?? new List<string>(),
             CatalogMapper.ToDomainAttributes(request.Attributes),
-            request.IsActive);
+            request.IsActive,
+            CatalogMapper.ToDomainVariants(request.Variants));
 
         _products.Update(product);
         await _unitOfWork.SaveChangesAsync(ct);
@@ -173,9 +176,25 @@ public sealed class ProductService : IProductService
         var now = _clock.UtcNow;
         var activeOffers = await _offers.GetActiveAsync(now, ct);
         var category = await _categories.GetByIdAsync(product.CategoryId, ct);
-        var price = _pricing.CalculatePrice(product, activeOffers, now);
 
-        return CatalogMapper.ToResponse(product, category?.Name ?? string.Empty, price);
+        return ToResponse(product, category?.Name ?? string.Empty, activeOffers, now);
+    }
+
+    private ProductResponse ToResponse(
+        Product product,
+        string categoryName,
+        IReadOnlyCollection<Offer> activeOffers,
+        DateTimeOffset now)
+    {
+        var variants = product.Variants
+            .Select(v => new ProductVariantResponse(
+                v.Name,
+                CatalogMapper.ToPriceDto(_pricing.CalculatePrice(product, v.Price, activeOffers, now))))
+            .ToList();
+
+        // The headline price is the cheapest list price ("from"), as before for single-price products.
+        var headline = _pricing.CalculatePrice(product, product.BasePrice, activeOffers, now);
+        return CatalogMapper.ToResponse(product, categoryName, headline, variants);
     }
 
     private async Task EnsureCategoryExistsAsync(Guid categoryId, CancellationToken ct)

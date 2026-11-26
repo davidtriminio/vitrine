@@ -138,6 +138,11 @@ namespace Vitrine.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Variants")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("Variants");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");

@@ -10,6 +10,8 @@ using Vitrine.Domain.Offers;
 
 namespace Vitrine.Infrastructure.Persistence;
 
+internal sealed record VariantRow(string? Name, decimal Price);
+
 public sealed class VitrineDbContext : DbContext
 {
     public VitrineDbContext(DbContextOptions<VitrineDbContext> options) : base(options)
@@ -61,6 +63,19 @@ public sealed class VitrineDbContext : DbContext
             v => v.Aggregate(0, (hash, item) => HashCode.Combine(hash, item.GetHashCode())),
             v => v.ToList());
 
+        // Variants are stored as a JSON column of plain rows (name + decimal price) and
+        // rebuilt into domain value objects; an empty/missing column means single-price.
+        var variantsConverter = new ValueConverter<IReadOnlyList<ProductVariant>, string>(
+            v => JsonSerializer.Serialize(
+                v.Select(x => new VariantRow(x.Name, x.Price.Amount)).ToList(), jsonOptions),
+            v => (JsonSerializer.Deserialize<List<VariantRow>>(v, jsonOptions) ?? new List<VariantRow>())
+                .Select(r => new ProductVariant(r.Name, Money.Of(r.Price)))
+                .ToList());
+        var variantsComparer = new ValueComparer<IReadOnlyList<ProductVariant>>(
+            (a, b) => a!.SequenceEqual(b!),
+            v => v.Aggregate(0, (hash, item) => HashCode.Combine(hash, item.GetHashCode())),
+            v => v.ToList());
+
         modelBuilder.Entity<Product>(entity =>
         {
             entity.HasKey(p => p.Id);
@@ -89,6 +104,12 @@ public sealed class VitrineDbContext : DbContext
                 .UsePropertyAccessMode(PropertyAccessMode.Field)
                 .HasConversion(attributesConverter, attributesComparer)
                 .HasColumnName("Attributes");
+
+            entity.Property(p => p.Variants)
+                .HasField("_variants")
+                .UsePropertyAccessMode(PropertyAccessMode.Field)
+                .HasConversion(variantsConverter, variantsComparer)
+                .HasColumnName("Variants");
         });
 
         // ---- Offer ----

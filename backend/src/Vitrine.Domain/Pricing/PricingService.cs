@@ -11,10 +11,16 @@ namespace Vitrine.Domain.Pricing;
 /// </summary>
 public sealed class PricingService
 {
-    public PriceResult CalculatePrice(Product product, IEnumerable<Offer> candidateOffers, DateTimeOffset now)
-    {
-        var basePrice = product.BasePrice;
+    public PriceResult CalculatePrice(Product product, IEnumerable<Offer> candidateOffers, DateTimeOffset now) =>
+        CalculatePrice(product, product.BasePrice, candidateOffers, now);
 
+    /// <summary>Same rules, applied to one specific price option (variant) of the product.</summary>
+    public PriceResult CalculatePrice(
+        Product product,
+        Money basePrice,
+        IEnumerable<Offer> candidateOffers,
+        DateTimeOffset now)
+    {
         var applicable = candidateOffers
             .Where(offer => offer.IsApplicableTo(product) && offer.IsActiveAt(now))
             .ToList();

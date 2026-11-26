@@ -10,6 +10,7 @@ public static class ProductRules
     public const int DescriptionMaxLength = 2000;
     public const decimal MinPrice = 0.01m;
     public const decimal MaxPrice = 9_999_999.99m;
+    public const int MaxVariants = 12;
     public const int MaxImages = 10;
     public const int ImageUrlMaxLength = 500;
 
@@ -17,7 +18,8 @@ public static class ProductRules
         string name,
         string description,
         decimal basePrice,
-        IReadOnlyList<string>? images)
+        IReadOnlyList<string>? images,
+        IReadOnlyList<ProductVariantDto>? variants = null)
     {
         var trimmedName = (name ?? string.Empty).Trim();
         if (trimmedName.Length == 0 || trimmedName.Length > NameMaxLength)
@@ -32,7 +34,19 @@ public static class ProductRules
                 $"Product description is required ({DescriptionMinLength}-{DescriptionMaxLength} characters).");
         }
 
-        if (basePrice < MinPrice || basePrice > MaxPrice)
+        if (variants is { Count: > 0 })
+        {
+            if (variants.Count > MaxVariants)
+            {
+                throw new DomainException($"A product can have at most {MaxVariants} price options.");
+            }
+
+            if (variants.Any(v => v.Price < MinPrice || v.Price > MaxPrice))
+            {
+                throw new DomainException($"Variant prices must be between {MinPrice} and {MaxPrice}.");
+            }
+        }
+        else if (basePrice < MinPrice || basePrice > MaxPrice)
         {
             throw new DomainException($"Product price must be between {MinPrice} and {MaxPrice}.");
         }

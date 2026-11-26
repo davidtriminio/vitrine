@@ -75,4 +75,41 @@ public sealed class SecurityAndValidationTests : IClassFixture<VitrineApiFactory
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
+
+    // SKUs are unique and the test database can outlive a run, so never reuse a fixed one.
+    private static string UniqueSku() => Random.Shared.NextInt64(1_000_000, 999_999_999).ToString();
+
+    [Fact]
+    public async Task CreateProduct_WithVariants_ReturnsAllPricesAndLowestAsHeadline()
+    {
+        var client = await AuthenticatedClientAsync();
+        var categories = await client.GetFromJsonAsync<List<CategoryResponse>>("/api/v1/categories");
+        var variants = new List<ProductVariantDto> { new("Grande", 900m), new("Pequeño", 400m) };
+
+        var response = await client.PostAsJsonAsync("/api/v1/products",
+            new CreateProductRequest("Variant bouquet", UniqueSku(), "A bouquet in two sizes", categories![0].Id,
+                0m, new[] { "/uploads/a.jpg" }, null, true, variants));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var product = await response.Content.ReadFromJsonAsync<ProductResponse>();
+        product!.Variants.Should().HaveCount(2);
+        product.Price.BasePrice.Should().Be(400m);
+
+        var fetched = await client.GetFromJsonAsync<ProductResponse>($"/api/v1/products/{product.Id}");
+        fetched!.Variants.Select(v => v.Name).Should().BeEquivalentTo("Grande", "Pequeño");
+    }
+
+    [Fact]
+    public async Task CreateProduct_WithSeveralUnnamedVariants_ReturnsBadRequest()
+    {
+        var client = await AuthenticatedClientAsync();
+        var categories = await client.GetFromJsonAsync<List<CategoryResponse>>("/api/v1/categories");
+        var variants = new List<ProductVariantDto> { new(null, 900m), new(null, 400m) };
+
+        var response = await client.PostAsJsonAsync("/api/v1/products",
+            new CreateProductRequest("Bad variants", UniqueSku(), "A bouquet in two sizes", categories![0].Id,
+                0m, new[] { "/uploads/a.jpg" }, null, true, variants));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
 }
