@@ -62,6 +62,11 @@ import { AdminNavComponent } from './admin-nav';
                     <span class="text-xs text-fg-muted">{{ 'product.fromPrice' | t }}</span>
                   }
                   {{ product.price.basePrice | money }}
+                  @if (product.variants.length > 1) {
+                    <app-badge tone="offer">
+                      {{ 'admin.pricesCount' | t: { count: product.variants.length } }}
+                    </app-badge>
+                  }
                 </td>
                 <td class="px-4 py-3">
                   @if (product.isActive) {
