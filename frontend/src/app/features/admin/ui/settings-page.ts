@@ -43,6 +43,14 @@ const THEME_FIELDS: string[] = [
   'ring',
 ];
 
+const PASSWORD_ERROR_KEYS: Record<string, TranslationKey> = {
+  'password.current_incorrect': 'admin.password.error.current_incorrect',
+  'password.same_as_current': 'admin.password.error.same_as_current',
+  'password.too_short': 'admin.password.error.too_short',
+  'password.too_long': 'admin.password.error.too_long',
+  'password.weak': 'admin.password.error.weak',
+};
+
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -284,7 +292,7 @@ export class SettingsPage implements OnInit {
         this.passwordError.set(
           error.status === 429
             ? this.translations.t('admin.password.tooMany')
-            : (error.detail ?? error.title),
+            : this.translations.t(PASSWORD_ERROR_KEYS[error.code ?? ''] ?? 'admin.password.error.generic'),
         );
       },
     });
