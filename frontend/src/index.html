@@ -11,6 +11,9 @@
     <app-root></app-root>
   </body>
   <script>
-    window.__VITRINE_API__ = 'https://vitrine-api.davidtriminio.dev';
+    // Local development talks to the local API; any other host uses the deployed API.
+    window.__VITRINE_API__ = ['localhost', '127.0.0.1'].includes(location.hostname)
+      ? 'http://localhost:5044'
+      : 'https://vitrine-api.davidtriminio.dev';
   </script>
 </html>
