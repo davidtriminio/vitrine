@@ -51,6 +51,8 @@ public sealed class SecurityAndValidationTests : IClassFixture<VitrineApiFactory
             new ChangePasswordRequest("wrong-password", "NewPassword1"));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var body = await response.Content.ReadAsStringAsync();
+        body.Should().Contain("\"code\":\"password.current_incorrect\"");
     }
 
     [Fact]

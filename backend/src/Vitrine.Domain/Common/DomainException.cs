@@ -5,7 +5,11 @@ namespace Vitrine.Domain.Common;
 /// </summary>
 public sealed class DomainException : Exception
 {
-    public DomainException(string message) : base(message)
+    public DomainException(string message, string? code = null) : base(message)
     {
+        Code = code;
     }
+
+    /// <summary>Stable machine-readable code so clients can show a localized message.</summary>
+    public string? Code { get; }
 }
