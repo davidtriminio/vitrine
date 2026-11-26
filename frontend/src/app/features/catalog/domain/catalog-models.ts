@@ -51,6 +51,8 @@ export interface Category {
   id: string;
   name: string;
   slug: string;
+  /** Active products in the category; null when the API did not report it. */
+  productCount: number | null;
 }
 
 export interface OfferBanner {

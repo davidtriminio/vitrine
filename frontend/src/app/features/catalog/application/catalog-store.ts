@@ -49,7 +49,9 @@ export class CatalogStore {
 
   loadReferenceData(): void {
     this.repository.getCategories().subscribe({
-      next: (categories) => this.categoriesSignal.set(categories),
+      // The storefront menu hides categories with nothing to show (unknown counts stay visible).
+      next: (categories) =>
+        this.categoriesSignal.set(categories.filter((c) => (c.productCount ?? 1) > 0)),
       error: () => this.categoriesSignal.set([]),
     });
     this.repository.getActiveOffers().subscribe({

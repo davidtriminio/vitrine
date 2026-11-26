@@ -58,6 +58,7 @@ export interface CategoryDto {
   id: string;
   name: string;
   slug: string;
+  productCount?: number;
 }
 
 export interface OfferBannerDto {
@@ -102,7 +103,7 @@ export function mapPagedProducts(dto: PagedDto<ProductDto>): Paged<Product> {
 }
 
 export function mapCategory(dto: CategoryDto): Category {
-  return { id: dto.id, name: dto.name, slug: dto.slug };
+  return { id: dto.id, name: dto.name, slug: dto.slug, productCount: dto.productCount ?? null };
 }
 
 export function mapOfferBanner(dto: OfferBannerDto): OfferBanner {

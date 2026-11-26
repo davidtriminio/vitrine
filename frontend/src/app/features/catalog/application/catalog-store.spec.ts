@@ -11,6 +11,13 @@ function createStore(): CatalogStore {
         provide: CatalogRepository,
         useValue: {
           getProducts: () => of({ items: [], page: 1, pageSize: 12, totalItems: 0, totalPages: 1 }),
+          getCategories: () =>
+            of([
+              { id: 'a', name: 'Con productos', slug: 'a', productCount: 3 },
+              { id: 'b', name: 'Vacía', slug: 'b', productCount: 0 },
+              { id: 'c', name: 'Sin dato', slug: 'c', productCount: null },
+            ]),
+          getActiveOffers: () => of([]),
         },
       },
     ],
@@ -48,5 +55,13 @@ describe('CatalogStore', () => {
 
     expect(store.filters().onlyOnOffer).toBe(true);
     expect(store.filters().categoryId).toBeNull();
+  });
+
+  it('hides empty categories from the storefront menu', () => {
+    const store = createStore();
+
+    store.loadReferenceData();
+
+    expect(store.categories().map((c) => c.id)).toEqual(['a', 'c']);
   });
 });
