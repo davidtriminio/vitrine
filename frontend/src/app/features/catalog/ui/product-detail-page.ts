@@ -30,7 +30,7 @@ import { WhatsappService } from '../application/whatsapp-service';
     TPipe,
   ],
   template: `
-    <div class="mx-auto max-w-5xl px-4 py-6">
+    <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <a
         routerLink="/"
         class="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg"
@@ -49,31 +49,56 @@ import { WhatsappService } from '../application/whatsapp-service';
         </div>
       } @else if (product(); as p) {
         <div class="mt-6 grid gap-8 md:grid-cols-2">
-          <div class="overflow-hidden rounded-lg bg-muted">
+          <div class="overflow-hidden rounded-lg bg-surface-2">
             @if (p.images.length > 0) {
               <img [src]="p.images[0]" [alt]="p.name" class="aspect-[4/5] w-full object-cover" />
             }
           </div>
 
           <div>
-            <p class="text-sm text-fg-muted">{{ p.categoryName }}</p>
-            <h1 class="mt-1 text-2xl font-bold text-fg sm:text-3xl">{{ p.name }}</h1>
+            <p class="text-[13px] font-medium uppercase tracking-[0.2em] text-fg-muted">{{ p.categoryName }}</p>
+            <h1 class="mt-1 text-3xl text-fg sm:text-5xl">{{ p.name }}</h1>
             <!-- Reference number: the primary identifier for buyer and seller. -->
             <span
-              class="mt-2 inline-flex items-center rounded-lg bg-sku px-3 py-1 text-sm font-bold tabular-nums tracking-wide text-sku-fg shadow-sm"
+              class="mt-3 inline-flex items-center rounded-full bg-surface-2 px-3 py-1 text-xs font-medium tabular-nums tracking-wider text-fg-muted"
             >
               {{ 'product.reference' | t: { sku: p.sku } }}
             </span>
 
             <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span class="text-2xl font-bold text-fg">{{ p.price.finalPrice | money }}</span>
-              @if (p.price.hasDiscount) {
+              <span class="text-2xl font-bold text-fg">{{ selectedPrice().finalPrice | money }}</span>
+              @if (selectedPrice().hasDiscount) {
                 <span class="text-base text-fg-muted line-through">
-                  {{ p.price.basePrice | money }}
+                  {{ selectedPrice().basePrice | money }}
                 </span>
                 <app-badge tone="offer">{{ 'product.offerBadge' | t }}</app-badge>
               }
             </div>
+
+            @if (p.variants.length > 1) {
+              <div class="mt-4">
+                <h2 class="text-sm font-semibold text-fg">{{ 'product.chooseSize' | t }}</h2>
+                <div class="mt-2 flex flex-wrap gap-2" role="radiogroup">
+                  @for (variant of p.variants; track $index; let i = $index) {
+                    <button
+                      type="button"
+                      role="radio"
+                      [attr.aria-checked]="i === selectedIndex()"
+                      (click)="selectedIndex.set(i)"
+                      class="rounded-md border px-3 py-2 text-sm transition-colors"
+                      [class]="
+                        i === selectedIndex()
+                          ? 'border-accent bg-accent text-accent-fg'
+                          : 'border-muted bg-surface text-fg hover:bg-surface-2'
+                      "
+                    >
+                      <span class="font-medium">{{ variant.name }}</span>
+                      <span class="ml-2 text-xs opacity-80">{{ variant.price.finalPrice | money }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
 
             @if (p.description) {
               <p class="mt-4 text-sm leading-relaxed text-fg-muted">{{ p.description }}</p>
@@ -152,6 +177,15 @@ export class ProductDetailPage implements OnInit {
   protected readonly loading = signal<boolean>(true);
   protected readonly error = signal<AppError | null>(null);
   protected readonly copied = signal<boolean>(false);
+  protected readonly selectedIndex = signal(0);
+
+  /** The chosen price option (falls back to the headline price while loading). */
+  protected readonly selectedVariant = computed(
+    () => this.product()?.variants[this.selectedIndex()] ?? null,
+  );
+  protected readonly selectedPrice = computed(
+    () => this.selectedVariant()?.price ?? this.product()!.price,
+  );
 
   /**
    * Backend share URL: a server-rendered page carrying Open Graph tags so WhatsApp and
@@ -174,6 +208,7 @@ export class ProductDetailPage implements OnInit {
       this.settings.whatsappNumber(),
       currentProduct,
       this.messageModel().message,
+      currentProduct.variants.length > 1 ? this.selectedVariant() : null,
     );
   });
 

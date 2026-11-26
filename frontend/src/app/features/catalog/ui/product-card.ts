@@ -1,12 +1,12 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TPipe } from '../../../core/i18n/t-pipe';
 import { BadgeComponent } from '../../../shared/ui/badge/badge';
 import { OfferIconComponent } from '../../../shared/ui/offer-icon/offer-icon';
 import { MoneyPipe } from '../../../shared/pipes/money-pipe';
-import { Product } from '../domain/catalog-models';
+import { Product, hasMultiplePrices } from '../domain/catalog-models';
 
-/** Presentational product card: image, name, price (with discount) and offer badge. */
+/** Presentational product card: image, name, reference, price (with discount) and offer badge. */
 @Component({
   selector: 'app-product-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -14,15 +14,15 @@ import { Product } from '../domain/catalog-models';
   template: `
     <a
       [routerLink]="['/producto', product().id]"
-      class="vibe-card group flex h-full cursor-pointer flex-col overflow-hidden rounded-lg border border-muted/60 bg-surface shadow-sm ring-1 ring-black/[0.02] transition-all duration-200 hover:-translate-y-0.5 hover:border-muted hover:shadow-lg focus-visible:-translate-y-0.5 focus-visible:shadow-lg"
+      class="vibe-card group flex h-full cursor-pointer flex-col focus-visible:outline-offset-4"
     >
-      <div class="relative aspect-[4/5] overflow-hidden bg-surface-2">
+      <div class="relative aspect-[4/5] overflow-hidden rounded-lg bg-surface-2">
         @if (product().images.length > 0) {
           <img
             [src]="product().images[0]"
             [alt]="product().name"
             loading="lazy"
-            class="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
+            class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
         }
         @if (product().price.hasDiscount) {
@@ -35,27 +35,21 @@ import { Product } from '../domain/catalog-models';
             </app-badge>
           </div>
         }
-
-        <!-- Reference number: the primary identifier for buyer and seller. -->
-        <div class="absolute right-3 top-3">
-          <span
-            class="inline-flex items-center rounded-md bg-sku px-2.5 py-1 text-xs font-bold tabular-nums tracking-wide text-sku-fg shadow-sm"
-          >
-            {{ 'product.reference' | t: { sku: product().sku } }}
-          </span>
-        </div>
       </div>
 
-      <div class="flex flex-1 flex-col p-4">
-        <p class="text-[11px] font-medium uppercase tracking-wide text-fg-muted">
-          {{ product().categoryName }}
-        </p>
-        <h3 class="mt-1 line-clamp-2 text-[15px] font-semibold leading-snug text-fg">
+      <div class="flex flex-1 flex-col items-center px-1 pt-4 text-center">
+        <h3 class="line-clamp-2 text-[13px] font-medium uppercase leading-snug tracking-[0.12em] text-fg">
           {{ product().name }}
         </h3>
+        <p class="mt-1 text-[11px] tabular-nums tracking-wide text-fg-muted">
+          {{ 'product.reference' | t: { sku: product().sku } }}
+        </p>
 
-        <div class="mt-auto flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pt-3">
-          <span class="text-lg font-bold tracking-tight text-fg">
+        <div class="mt-auto flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 pt-2">
+          @if (multiplePrices()) {
+            <span class="text-xs text-fg-muted">{{ 'product.fromPrice' | t }}</span>
+          }
+          <span class="text-base font-semibold text-fg">
             {{ product().price.finalPrice | money }}
           </span>
           @if (product().price.hasDiscount) {
@@ -70,4 +64,5 @@ import { Product } from '../domain/catalog-models';
 })
 export class ProductCardComponent {
   readonly product = input.required<Product>();
+  protected readonly multiplePrices = computed(() => hasMultiplePrices(this.product()));
 }

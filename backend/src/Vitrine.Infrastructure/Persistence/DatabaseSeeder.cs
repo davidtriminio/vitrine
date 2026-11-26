@@ -42,33 +42,34 @@ public sealed class DatabaseSeeder
             return;
         }
 
-        // Florist demo palette (light theme). Keys map to CSS custom properties --color-<key>.
+        // Atelier Floral palette (light theme): blush pink + sage green. Keys map to the
+        // CSS custom properties --color-<key>; they mirror the frontend defaults.
         var tokens = new Dictionary<string, string>
         {
-            ["surface"] = "#faf7f5",
-            ["surface-2"] = "#f2ebe7",
-            ["muted"] = "#dbd4d1",
-            ["fg"] = "#2c2724",
-            ["fg-muted"] = "#6b615c",
-            ["primary"] = "#f099be",
-            ["primary-strong"] = "#c85688",
-            ["primary-fg"] = "#2c2724",
-            ["accent"] = "#8da33c",
-            ["accent-strong"] = "#5f7029",
+            ["surface"] = "#fffaf7",
+            ["surface-2"] = "#f7efec",
+            ["muted"] = "#e8dcd8",
+            ["fg"] = "#2f2a28",
+            ["fg-muted"] = "#6f6562",
+            ["primary"] = "#f5bec8",
+            ["primary-strong"] = "#b5586a",
+            ["primary-fg"] = "#3a2a2d",
+            ["accent"] = "#678c7d",
+            ["accent-strong"] = "#4d6e60",
             ["accent-fg"] = "#ffffff",
-            ["ring"] = "#c85688"
+            ["ring"] = "#678c7d"
         };
 
         var settings = new BrandSettings(
-            brandName: "Floristería Vitrine",
+            brandName: "Atelier Floral",
             logoUrl: string.Empty,
             whatsappNumber: "50400000000",
             defaultLocale: "es",
             themeTokens: tokens,
-            heroTitle: "Flores que hablan por vos",
-            heroSubtitle: "Ramos y arreglos para cada ocasión",
-            heroImageUrl: LoremFlickr(1200, 500, "flowers,shop", lockId: 100),
-            vibe: "playful");
+            heroTitle: "El arte de regalar flores",
+            heroSubtitle: "Donde cada detalle cuenta",
+            heroImageUrl: string.Empty,
+            vibe: "elegant");
 
         await _db.BrandSettings.AddAsync(settings, ct);
     }
@@ -147,7 +148,7 @@ public sealed class DatabaseSeeder
                 iconName: "flower",
                 bannerTitle: "¡Primavera en flor!",
                 bannerSubtitle: "15% de descuento en ramos y arreglos",
-                bannerBackgroundColor: "#f099be",
+                bannerBackgroundColor: "#f5bec8",
                 bannerImageUrl: LoremFlickr(1200, 400, "spring,flowers", lockId: 200),
                 // A small image tiled as a translucent pattern behind the detail page.
                 detailBackgroundImageUrl: LoremFlickr(160, 160, "flower,petals", lockId: 300),
@@ -167,7 +168,7 @@ public sealed class DatabaseSeeder
                 iconName: "heart",
                 bannerTitle: "Rosas de la semana",
                 bannerSubtitle: "L 200 de descuento en ramos seleccionados",
-                bannerBackgroundColor: "#c85688",
+                bannerBackgroundColor: "#678c7d",
                 bannerImageUrl: LoremFlickr(1200, 400, "roses,bouquet", lockId: 201),
                 detailBackgroundImageUrl: LoremFlickr(160, 160, "roses,pattern", lockId: 301),
                 detailBackgroundImageOpacity: 0.12);
