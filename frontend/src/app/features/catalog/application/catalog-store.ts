@@ -81,13 +81,18 @@ export class CatalogStore {
     this.loadProducts();
   }
 
+  /** Category tabs are mutually exclusive with the offers tab, so picking one leaves offers. */
   setCategory(categoryId: string | null): void {
-    this.filtersSignal.update((f) => ({ ...f, categoryId, page: 1 }));
+    this.filtersSignal.update((f) => ({ ...f, categoryId, onlyOnOffer: false, page: 1 }));
     this.loadProducts();
   }
 
+  /** Turns the offers tab on (clearing the category) or off (back to all products). */
   toggleOnlyOffer(): void {
-    this.filtersSignal.update((f) => ({ ...f, onlyOnOffer: !f.onlyOnOffer, page: 1 }));
+    this.filtersSignal.update((f) => {
+      const onlyOnOffer = !f.onlyOnOffer;
+      return { ...f, onlyOnOffer, categoryId: onlyOnOffer ? null : f.categoryId, page: 1 };
+    });
     this.loadProducts();
   }
 
