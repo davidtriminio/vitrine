@@ -9,7 +9,7 @@ import { ColorInputComponent } from '../../../shared/ui/color-input/color-input'
 import { DatetimeInputComponent } from '../../../shared/ui/datetime-input/datetime-input';
 import { NumberInputComponent } from '../../../shared/ui/number-input/number-input';
 import { SelectComponent, SelectOption } from '../../../shared/ui/select/select';
-import { SafeImageComponent } from '../../../shared/ui/safe-image/safe-image';
+import { PickerComponent, PickerItem } from '../../../shared/ui/picker/picker';
 import { ButtonComponent } from '../../../shared/ui/button/button';
 import { OfferIconComponent, OFFER_ICONS } from '../../../shared/ui/offer-icon/offer-icon';
 import { Category } from '../../catalog/domain/catalog-models';
@@ -75,7 +75,7 @@ function defaultModel(): OfferFormModel {
 @Component({
   selector: 'app-offer-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FormField, ButtonComponent, ImageInputComponent, OfferIconComponent, SafeImageComponent, SelectComponent, NumberInputComponent, CheckboxComponent, DatetimeInputComponent, ColorInputComponent, TPipe],
+  imports: [RouterLink, FormField, ButtonComponent, ImageInputComponent, OfferIconComponent, SelectComponent, NumberInputComponent, CheckboxComponent, DatetimeInputComponent, ColorInputComponent, PickerComponent, TPipe],
   template: `
     <div class="mx-auto max-w-2xl px-4 py-6">
       <h1 class="text-2xl font-bold text-fg">
@@ -113,84 +113,41 @@ function defaultModel(): OfferFormModel {
         <fieldset class="rounded-lg border border-muted p-4">
           <legend class="px-1 text-sm font-semibold text-fg-muted">{{ 'admin.target' | t }}</legend>
 
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="space-y-5">
             <div>
               <p class="text-sm font-medium text-fg">{{ 'admin.targetCategories' | t }}</p>
-              <div class="mt-2 max-h-44 space-y-1 overflow-y-auto rounded-md border border-muted bg-surface-2 p-2">
-                @for (category of categories(); track category.id) {
-                  <div class="rounded px-1 py-1 hover:bg-muted/40">
-                    <app-checkbox
-                      [checked]="model().categoryIds.includes(category.id)"
-                      (checkedChange)="toggleCategory(category.id)"
-                    >
-                      {{ category.name }}
-                    </app-checkbox>
-                  </div>
-                } @empty {
-                  <p class="px-1 text-xs text-fg-muted">—</p>
-                }
+              <div class="mt-2">
+                <app-picker
+                  [items]="categoryItems()"
+                  [selected]="selectedCategories()"
+                  [title]="'admin.targetCategories' | t"
+                  [addLabel]="'picker.add' | t"
+                  [emptyLabel]="'picker.none' | t"
+                  (toggled)="toggleCategory($event)"
+                />
               </div>
             </div>
 
             <div>
-              <div class="flex items-center justify-between">
-                <p class="text-sm font-medium text-fg">{{ 'admin.targetProducts' | t }}</p>
-                @if (selectedProductCount() > 0) {
-                  <span class="text-xs font-medium text-primary-strong">
-                    {{ selectedProductCount() }} {{ 'admin.selectedCount' | t }}
-                  </span>
-                }
+              <p class="text-sm font-medium text-fg">{{ 'admin.targetProducts' | t }}</p>
+              <div class="mt-2">
+                <app-picker
+                  [items]="productItems()"
+                  [selected]="selectedProducts()"
+                  [title]="'admin.targetProducts' | t"
+                  [addLabel]="'picker.add' | t"
+                  [emptyLabel]="'picker.none' | t"
+                  [searchable]="true"
+                  [remoteSearch]="true"
+                  [searchPlaceholder]="'admin.searchProducts' | t"
+                  [loading]="productLoading()"
+                  [page]="productPage()"
+                  [totalPages]="productTotalPages()"
+                  (toggled)="toggleProduct($event)"
+                  (searched)="onProductSearch($event)"
+                  (pageChanged)="goToProductPage($event)"
+                />
               </div>
-
-              <input
-                type="search"
-                [value]="productSearch()"
-                (input)="onProductSearch($event)"
-                [placeholder]="'admin.searchProducts' | t"
-                [class]="inputClass"
-              />
-
-              <div class="mt-2 max-h-52 space-y-1 overflow-y-auto rounded-md border border-muted bg-surface-2 p-2">
-                @for (product of products(); track product.id) {
-                  <div class="rounded px-1 py-1 hover:bg-muted/40">
-                    <app-checkbox
-                      [checked]="model().productIds.includes(product.id)"
-                      (checkedChange)="toggleProduct(product.id)"
-                    >
-                    <span class="block h-9 w-9 shrink-0 overflow-hidden rounded">
-                      <app-safe-image [src]="product.image" [compact]="true" />
-                    </span>
-                    <span class="line-clamp-2 leading-tight">{{ product.name }}</span>
-                    </app-checkbox>
-                  </div>
-                } @empty {
-                  <p class="px-1 text-xs text-fg-muted">
-                    {{ productLoading() ? ('app.loading' | t) : '—' }}
-                  </p>
-                }
-              </div>
-
-              @if (productTotalPages() > 1) {
-                <div class="mt-2 flex items-center justify-between text-xs text-fg-muted">
-                  <button
-                    type="button"
-                    (click)="prevProductPage()"
-                    [disabled]="productPage() === 1"
-                    class="cursor-pointer rounded border border-muted px-2 py-1 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    ‹
-                  </button>
-                  <span>{{ productPage() }} / {{ productTotalPages() }}</span>
-                  <button
-                    type="button"
-                    (click)="nextProductPage()"
-                    [disabled]="productPage() === productTotalPages()"
-                    class="cursor-pointer rounded border border-muted px-2 py-1 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    ›
-                  </button>
-                </div>
-              }
             </div>
           </div>
 
@@ -353,7 +310,25 @@ export class OfferFormPage implements OnInit {
   protected readonly productPage = signal(1);
   protected readonly productTotalPages = signal(1);
   protected readonly productLoading = signal(false);
-  protected readonly selectedProductCount = computed(() => this.model().productIds.length);
+  // Names of every product seen so far, so chips keep their label across pages/searches.
+  private readonly knownProducts = signal<Record<string, ProductPick>>({});
+  protected readonly categoryItems = computed<PickerItem[]>(() =>
+    this.categories().map((category) => ({ id: category.id, label: category.name })),
+  );
+  protected readonly selectedCategories = computed<PickerItem[]>(() => {
+    const ids = this.model().categoryIds;
+    return this.categoryItems().filter((item) => ids.includes(item.id));
+  });
+  protected readonly productItems = computed<PickerItem[]>(() =>
+    this.products().map((p) => ({ id: p.id, label: p.name, image: p.image })),
+  );
+  protected readonly selectedProducts = computed<PickerItem[]>(() => {
+    const known = this.knownProducts();
+    return this.model().productIds.map((id) => ({
+      id,
+      label: known[id]?.name ?? '…',
+    }));
+  });
 
   protected readonly model = signal<OfferFormModel>(defaultModel());
   protected readonly offerForm = form(this.model, (path) => {
@@ -375,6 +350,7 @@ export class OfferFormPage implements OnInit {
     if (editId) {
       this.repository.getOffer(editId).subscribe({
         next: (offer) => {
+          this.resolveSelectedProductNames(offer.productIds);
           this.model.set({
             name: offer.name,
             discountType: offer.discountType,
@@ -401,13 +377,35 @@ export class OfferFormPage implements OnInit {
     }
   }
 
+  /** Resolves names for products chosen earlier that are not on the loaded page. */
+  private resolveSelectedProductNames(ids: string[]): void {
+    for (const id of ids) {
+      if (this.knownProducts()[id]) {
+        continue;
+      }
+      this.repository.getProduct(id).subscribe({
+        next: (p) =>
+          this.knownProducts.update((known) => ({
+            ...known,
+            [id]: { id, name: p.name, image: p.images[0] ?? null },
+          })),
+        error: () => undefined,
+      });
+    }
+  }
+
   loadProducts(): void {
     this.productLoading.set(true);
     this.repository
       .getProducts(this.productPage(), this.productSearch(), PRODUCT_PICK_PAGE_SIZE)
       .subscribe({
         next: (paged) => {
-          this.products.set(paged.items.map((p) => ({ id: p.id, name: p.name, image: p.images[0] ?? null })));
+          const picks = paged.items.map((p) => ({ id: p.id, name: p.name, image: p.images[0] ?? null }));
+          this.products.set(picks);
+          this.knownProducts.update((known) => ({
+            ...known,
+            ...Object.fromEntries(picks.map((pick) => [pick.id, pick])),
+          }));
           this.productTotalPages.set(Math.max(1, paged.totalPages));
           this.productLoading.set(false);
         },
@@ -418,22 +416,15 @@ export class OfferFormPage implements OnInit {
       });
   }
 
-  onProductSearch(event: Event): void {
-    this.productSearch.set((event.target as HTMLInputElement).value);
+  onProductSearch(text: string): void {
+    this.productSearch.set(text);
     this.productPage.set(1);
     this.loadProducts();
   }
 
-  prevProductPage(): void {
-    if (this.productPage() > 1) {
-      this.productPage.update((p) => p - 1);
-      this.loadProducts();
-    }
-  }
-
-  nextProductPage(): void {
-    if (this.productPage() < this.productTotalPages()) {
-      this.productPage.update((p) => p + 1);
+  goToProductPage(page: number): void {
+    if (page >= 1 && page <= this.productTotalPages()) {
+      this.productPage.set(page);
       this.loadProducts();
     }
   }
