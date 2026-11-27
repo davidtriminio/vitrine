@@ -2,60 +2,76 @@ import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { PickerComponent, PickerItem } from './picker';
 
-const ITEMS: PickerItem[] = [
-  { id: 'a', label: 'Ramos' },
-  { id: 'b', label: 'Arreglos' },
-  { id: 'c', label: 'Plantas' },
-];
+function items(count: number): PickerItem[] {
+  return Array.from({ length: count }, (_, i) => ({ id: `id${i}`, label: `Opción ${i}` }));
+}
 
-function setup(selected: PickerItem[] = []) {
+function setup(all: PickerItem[], selected: PickerItem[] = []) {
   const fixture = TestBed.createComponent(PickerComponent);
-  fixture.componentRef.setInput('items', ITEMS);
+  fixture.componentRef.setInput('items', all);
   fixture.componentRef.setInput('selected', selected);
   fixture.componentRef.setInput('title', 'Categorías');
   fixture.componentRef.setInput('searchable', true);
   fixture.detectChanges();
   const root = fixture.nativeElement as HTMLElement;
-  return { fixture, root };
+  const pills = () => root.querySelectorAll<HTMLButtonElement>('button[role="checkbox"]');
+  const more = () =>
+    [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Ver más'));
+  return { fixture, root, pills, more };
 }
 
 describe('PickerComponent', () => {
-  it('shows chosen items as chips and keeps the list in a closed modal', () => {
-    const { root } = setup([ITEMS[0]]);
+  it('shows up to 5 options inline and no "Ver más" button', () => {
+    const { pills, more, root } = setup(items(5));
 
-    expect(root.textContent).toContain('Ramos');
+    expect(pills().length).toBe(5);
+    expect(more()).toBeUndefined();
     expect(root.querySelector('[role="dialog"]')).toBeNull();
   });
 
-  it('opens a modal with every item and emits toggled on pick', () => {
-    const { fixture, root } = setup();
+  it('emits toggled when an inline pill is clicked', () => {
+    const { fixture, pills } = setup(items(3));
     const toggled: string[] = [];
     fixture.componentInstance.toggled.subscribe((id) => toggled.push(id));
 
-    // The last button of the chip row is the "+" button.
-    const add = root.querySelector<HTMLButtonElement>('button.border-dashed')!;
-    add.click();
-    fixture.detectChanges();
+    pills()[1].click();
 
-    const dialog = root.querySelector('[role="dialog"]');
-    expect(dialog).not.toBeNull();
-    expect(dialog!.querySelectorAll('input[type="checkbox"]').length).toBe(3);
-
-    dialog!.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[1].click();
-    expect(toggled).toEqual(['b']);
+    expect(toggled).toEqual(['id1']);
   });
 
-  it('filters items locally while typing in the search box', () => {
-    const { fixture, root } = setup();
-    root.querySelector<HTMLButtonElement>('button.border-dashed')!.click();
+  it('with more than 5 shows 5 pills plus "Ver más", which opens the modal', () => {
+    const { fixture, root, pills, more } = setup(items(8));
+
+    expect(pills().length).toBe(5);
+    expect(more()).toBeDefined();
+    expect(more()!.textContent).toContain('(3)');
+    expect(root.querySelector('[role="dialog"]')).toBeNull();
+
+    more()!.click();
+    fixture.detectChanges();
+
+    const dialog = root.querySelector('[role="dialog"]')!;
+    expect(dialog.querySelectorAll('input[type="checkbox"]').length).toBe(8);
+  });
+
+  it('keeps chosen options visible inline even when they are beyond the first 5', () => {
+    const all = items(8);
+    const { root, pills } = setup(all, [all[7]]);
+
+    expect(pills().length).toBe(6);
+    expect(root.textContent).toContain('Opción 7');
+  });
+
+  it('filters the modal list locally while typing', () => {
+    const { fixture, root, more } = setup(items(8));
+    more()!.click();
     fixture.detectChanges();
 
     const search = root.querySelector<HTMLInputElement>('input[type="search"]')!;
-    search.value = 'plan';
+    search.value = 'Opción 3';
     search.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
-    const boxes = root.querySelectorAll('[role="dialog"] input[type="checkbox"]');
-    expect(boxes.length).toBe(1);
+    expect(root.querySelectorAll('[role="dialog"] input[type="checkbox"]').length).toBe(1);
   });
 });

@@ -121,8 +121,6 @@ function defaultModel(): OfferFormModel {
                   [items]="categoryItems()"
                   [selected]="selectedCategories()"
                   [title]="'admin.targetCategories' | t"
-                  [addLabel]="'picker.add' | t"
-                  [emptyLabel]="'picker.none' | t"
                   (toggled)="toggleCategory($event)"
                 />
               </div>
@@ -133,10 +131,10 @@ function defaultModel(): OfferFormModel {
               <div class="mt-2">
                 <app-picker
                   [items]="productItems()"
+                  [previewItems]="previewProductItems()"
+                  [total]="productTotalItems()"
                   [selected]="selectedProducts()"
                   [title]="'admin.targetProducts' | t"
-                  [addLabel]="'picker.add' | t"
-                  [emptyLabel]="'picker.none' | t"
                   [searchable]="true"
                   [remoteSearch]="true"
                   [searchPlaceholder]="'admin.searchProducts' | t"
@@ -319,6 +317,12 @@ export class OfferFormPage implements OnInit {
     const ids = this.model().categoryIds;
     return this.categoryItems().filter((item) => ids.includes(item.id));
   });
+  // First page with no search: keeps the inline pills stable while the modal searches/pages.
+  private readonly firstPageProducts = signal<ProductPick[]>([]);
+  protected readonly productTotalItems = signal(0);
+  protected readonly previewProductItems = computed<PickerItem[]>(() =>
+    this.firstPageProducts().map((p) => ({ id: p.id, label: p.name })),
+  );
   protected readonly productItems = computed<PickerItem[]>(() =>
     this.products().map((p) => ({ id: p.id, label: p.name, image: p.image })),
   );
@@ -402,6 +406,10 @@ export class OfferFormPage implements OnInit {
         next: (paged) => {
           const picks = paged.items.map((p) => ({ id: p.id, name: p.name, image: p.images[0] ?? null }));
           this.products.set(picks);
+          if (this.productPage() === 1 && !this.productSearch().trim()) {
+            this.firstPageProducts.set(picks);
+            this.productTotalItems.set(paged.totalItems);
+          }
           this.knownProducts.update((known) => ({
             ...known,
             ...Object.fromEntries(picks.map((pick) => [pick.id, pick])),
