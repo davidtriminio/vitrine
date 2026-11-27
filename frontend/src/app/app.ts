@@ -3,6 +3,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TPipe } from './core/i18n/t-pipe';
 import { TranslationService } from './core/i18n/translation-service';
 import { SettingsStore } from './core/settings/settings-store';
+import { FaviconService } from './core/title/favicon-service';
 
 /** Bundled default brand mark, used until the brand configures its own logo. */
 const DEFAULT_LOGO_MARK = '/brand/logo-mark.png';
@@ -63,6 +64,11 @@ const DEFAULT_LOGO_FULL = '/brand/logo.png';
   `,
 })
 export class App {
+  constructor() {
+    // Instantiated for its side effect: keeps the tab icon in sync with the brand logo.
+    inject(FaviconService);
+  }
+
   protected readonly settings = inject(SettingsStore);
   private readonly translations = inject(TranslationService);
 
