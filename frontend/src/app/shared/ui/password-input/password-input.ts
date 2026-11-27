@@ -9,6 +9,7 @@ import { TPipe } from '../../../core/i18n/t-pipe';
  */
 @Component({
   selector: 'app-password-input',
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [LucideEye, LucideEyeOff, TPipe],
   template: `

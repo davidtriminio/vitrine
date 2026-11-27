@@ -9,6 +9,7 @@ import { LucideCheck } from '@lucide/angular';
  */
 @Component({
   selector: 'app-checkbox',
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [LucideCheck],
   template: `

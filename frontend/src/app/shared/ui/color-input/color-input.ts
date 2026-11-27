@@ -20,6 +20,7 @@ import { COLOR_PRESETS, HEX_COLOR } from './color-presets';
  */
 @Component({
   selector: 'app-color-input',
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [LucideCheck],
   template: `

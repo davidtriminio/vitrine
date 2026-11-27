@@ -11,6 +11,7 @@ import { AdminRepository } from '../infrastructure/admin-repository';
  */
 @Component({
   selector: 'app-image-input',
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [LucideUpload, LucideX, SafeImageComponent, TPipe],
   template: `

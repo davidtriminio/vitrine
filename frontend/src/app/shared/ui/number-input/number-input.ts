@@ -9,6 +9,7 @@ import { LucideMinus, LucidePlus } from '@lucide/angular';
  */
 @Component({
   selector: 'app-number-input',
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [LucideMinus, LucidePlus],
   template: `

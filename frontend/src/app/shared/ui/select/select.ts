@@ -27,6 +27,7 @@ let selectSeq = 0;
  */
 @Component({
   selector: 'app-select',
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [LucideCheck, LucideChevronDown],
   template: `

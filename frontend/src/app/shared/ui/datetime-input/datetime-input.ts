@@ -29,6 +29,7 @@ const MINUTES: SelectOption[] = Array.from({ length: 12 }, (_, i) => ({
  */
 @Component({
   selector: 'app-datetime-input',
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [LucideCalendar, LucideChevronLeft, LucideChevronRight, SelectComponent],
   template: `

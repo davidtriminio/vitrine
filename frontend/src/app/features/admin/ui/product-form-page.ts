@@ -195,7 +195,7 @@ const EMPTY_MODEL: ProductFormModel = {
           (valueChange)="setImage($event)"
         />
         @if (!productForm.imageUrl().value().trim()) {
-          <p class="-mt-2 text-xs text-fg-muted">{{ 'admin.field.imageRequired' | t }}</p>
+          <p class="mt-1 text-xs text-fg-muted">{{ 'admin.field.imageRequired' | t }}</p>
         }
 
         <app-checkbox [switch]="true" [formField]="productForm.isActive">
