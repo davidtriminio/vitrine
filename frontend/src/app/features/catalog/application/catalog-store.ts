@@ -26,6 +26,7 @@ export class CatalogStore {
   private readonly productsSignal = signal<Product[]>([]);
   private readonly categoriesSignal = signal<Category[]>([]);
   private readonly offersSignal = signal<OfferBanner[]>([]);
+  private readonly offersLoadingSignal = signal<boolean>(true);
   private readonly totalPagesSignal = signal<number>(1);
   private readonly totalItemsSignal = signal<number>(0);
   private readonly loadingSignal = signal<boolean>(false);
@@ -35,6 +36,8 @@ export class CatalogStore {
   readonly products = this.productsSignal.asReadonly();
   readonly categories = this.categoriesSignal.asReadonly();
   readonly offers = this.offersSignal.asReadonly();
+  /** True until the first offers response, so the page can reserve the banner's space. */
+  readonly offersLoading = this.offersLoadingSignal.asReadonly();
   readonly totalPages = this.totalPagesSignal.asReadonly();
   readonly totalItems = this.totalItemsSignal.asReadonly();
   readonly loading = this.loadingSignal.asReadonly();
@@ -55,8 +58,14 @@ export class CatalogStore {
       error: () => this.categoriesSignal.set([]),
     });
     this.repository.getActiveOffers().subscribe({
-      next: (offers) => this.offersSignal.set(offers),
-      error: () => this.offersSignal.set([]),
+      next: (offers) => {
+        this.offersSignal.set(offers);
+        this.offersLoadingSignal.set(false);
+      },
+      error: () => {
+        this.offersSignal.set([]);
+        this.offersLoadingSignal.set(false);
+      },
     });
   }
 

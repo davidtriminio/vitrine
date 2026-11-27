@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 import { LucideSearch } from '@lucide/angular';
 import { TPipe } from '../../../core/i18n/t-pipe';
+import { TranslationService } from '../../../core/i18n/translation-service';
+import { SelectComponent, SelectOption } from '../../../shared/ui/select/select';
 import { SettingsStore } from '../../../core/settings/settings-store';
 import { ButtonComponent } from '../../../shared/ui/button/button';
 import { OffersCarouselComponent } from '../../offers/ui/offers-carousel';
@@ -16,6 +18,7 @@ import { ProductCardComponent } from './product-card';
     ProductCardComponent,
     OffersCarouselComponent,
     ButtonComponent,
+    SelectComponent,
     LucideSearch,
     TPipe,
   ],
@@ -52,7 +55,10 @@ import { ProductCardComponent } from './product-card';
 
     <div id="catalogo" class="mx-auto max-w-6xl scroll-mt-20 px-4 py-10 sm:px-6">
       <!-- Offer banners -->
-      @if (store.offers().length > 0) {
+      @if (store.offersLoading()) {
+        <!-- Reserves the banner's height so the page does not jump when offers arrive. -->
+        <div class="mb-10 min-h-72 animate-pulse rounded-lg bg-surface-2 sm:min-h-96" aria-hidden="true"></div>
+      } @else if (store.offers().length > 0) {
         <div class="mb-10">
           <app-offers-carousel [offers]="store.offers()" />
         </div>
@@ -128,21 +134,14 @@ import { ProductCardComponent } from './product-card';
               {{ 'catalog.clearFilters' | t }}
             </button>
           }
-          <label class="flex items-center gap-2 text-sm text-fg-muted">
+          <div class="w-56">
             <span class="sr-only">{{ 'catalog.sortLabel' | t }}</span>
-            <select
+            <app-select
+              [options]="sortOptions()"
               [value]="store.filters().sort"
-              (change)="onSort($event)"
-              class="rounded-full border border-muted bg-surface px-3 py-2 text-sm text-fg focus-visible:border-accent"
-            >
-              <option value="IdAsc">{{ 'catalog.sortId' | t }}</option>
-              <option value="Newest">{{ 'catalog.sortNewest' | t }}</option>
-              <option value="Oldest">{{ 'catalog.sortOldest' | t }}</option>
-              <option value="PriceAsc">{{ 'catalog.sortPriceAsc' | t }}</option>
-              <option value="PriceDesc">{{ 'catalog.sortPriceDesc' | t }}</option>
-              <option value="Name">{{ 'catalog.sortName' | t }}</option>
-            </select>
-          </label>
+              (valueChange)="onSort($event)"
+            />
+          </div>
         </div>
       </div>
 
@@ -213,8 +212,18 @@ export class CatalogPage implements OnInit {
     this.store.setSearch(value);
   }
 
-  onSort(event: Event): void {
-    this.store.setSort((event.target as HTMLSelectElement).value as ProductSort);
+  protected readonly translations = inject(TranslationService);
+  protected readonly sortOptions = computed<SelectOption[]>(() => [
+    { value: 'IdAsc', label: this.translations.t('catalog.sortId') },
+    { value: 'Newest', label: this.translations.t('catalog.sortNewest') },
+    { value: 'Oldest', label: this.translations.t('catalog.sortOldest') },
+    { value: 'PriceAsc', label: this.translations.t('catalog.sortPriceAsc') },
+    { value: 'PriceDesc', label: this.translations.t('catalog.sortPriceDesc') },
+    { value: 'Name', label: this.translations.t('catalog.sortName') },
+  ]);
+
+  onSort(value: string): void {
+    this.store.setSort(value as ProductSort);
   }
 
   tabClass(active: boolean): string {
