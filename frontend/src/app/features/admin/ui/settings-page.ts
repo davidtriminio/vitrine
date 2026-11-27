@@ -8,6 +8,8 @@ import { SettingsStore } from '../../../core/settings/settings-store';
 import { DEFAULT_THEME, resolveTheme } from '../../../core/theme/default-theme';
 import { ThemeService } from '../../../core/theme/theme-service';
 import { ButtonComponent } from '../../../shared/ui/button/button';
+import { ColorInputComponent } from '../../../shared/ui/color-input/color-input';
+import { HEX_COLOR } from '../../../shared/ui/color-input/color-presets';
 import { PasswordInputComponent } from '../../../shared/ui/password-input/password-input';
 import { AdminRepository } from '../infrastructure/admin-repository';
 import { BrandSettingsUpdate } from '../infrastructure/settings-admin';
@@ -60,6 +62,7 @@ const PASSWORD_ERROR_KEYS: Record<string, TranslationKey> = {
     AdminNavComponent,
     ImageInputComponent,
     PasswordInputComponent,
+    ColorInputComponent,
     TPipe,
   ],
   template: `
@@ -135,18 +138,15 @@ const PASSWORD_ERROR_KEYS: Record<string, TranslationKey> = {
         </div>
         <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           @for (field of themeFields; track field) {
-            <label class="flex items-center justify-between gap-3 rounded-md border border-muted/60 bg-surface-2 px-3 py-2">
+            <div class="flex items-center justify-between gap-3 rounded-md border border-muted/60 bg-surface-2 px-3 py-2">
               <span class="text-sm text-fg">{{ label(field) }}</span>
-              <span class="flex items-center gap-2">
-                <span class="text-xs text-fg-muted">{{ themeTokens()[field] }}</span>
-                <input
-                  type="color"
-                  class="h-8 w-10 cursor-pointer rounded border border-muted bg-transparent"
+              <div class="w-40">
+                <app-color-input
                   [value]="themeTokens()[field]"
-                  (input)="setToken(field, asValue($event))"
+                  (valueChange)="setToken(field, $event)"
                 />
-              </span>
-            </label>
+              </div>
+            </div>
           }
         </div>
       </section>
@@ -325,6 +325,10 @@ export class SettingsPage implements OnInit {
   }
 
   setToken(tokenKey: string, value: string): void {
+    // Only complete hex colors are applied, so typing never breaks the live preview.
+    if (!HEX_COLOR.test(value)) {
+      return;
+    }
     this.themeTokens.update((tokens) => ({ ...tokens, [tokenKey]: value }));
     this.theme.apply(this.themeTokens()); // live preview across the app
   }

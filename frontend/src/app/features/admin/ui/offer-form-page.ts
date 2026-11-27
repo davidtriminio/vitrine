@@ -3,6 +3,12 @@ import { Router, RouterLink } from '@angular/router';
 import { FormField, form, required } from '@angular/forms/signals';
 import { AppError } from '../../../core/errors/app-error';
 import { TPipe } from '../../../core/i18n/t-pipe';
+import { TranslationService } from '../../../core/i18n/translation-service';
+import { CheckboxComponent } from '../../../shared/ui/checkbox/checkbox';
+import { ColorInputComponent } from '../../../shared/ui/color-input/color-input';
+import { DatetimeInputComponent } from '../../../shared/ui/datetime-input/datetime-input';
+import { NumberInputComponent } from '../../../shared/ui/number-input/number-input';
+import { SelectComponent, SelectOption } from '../../../shared/ui/select/select';
 import { SafeImageComponent } from '../../../shared/ui/safe-image/safe-image';
 import { ButtonComponent } from '../../../shared/ui/button/button';
 import { OfferIconComponent, OFFER_ICONS } from '../../../shared/ui/offer-icon/offer-icon';
@@ -69,7 +75,7 @@ function defaultModel(): OfferFormModel {
 @Component({
   selector: 'app-offer-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FormField, ButtonComponent, ImageInputComponent, OfferIconComponent, SafeImageComponent, TPipe],
+  imports: [RouterLink, FormField, ButtonComponent, ImageInputComponent, OfferIconComponent, SafeImageComponent, SelectComponent, NumberInputComponent, CheckboxComponent, DatetimeInputComponent, ColorInputComponent, TPipe],
   template: `
     <div class="mx-auto max-w-2xl px-4 py-6">
       <h1 class="text-2xl font-bold text-fg">
@@ -87,14 +93,19 @@ function defaultModel(): OfferFormModel {
             <label for="discountType" class="text-sm font-medium text-fg">
               {{ 'admin.discountType' | t }}
             </label>
-            <select id="discountType" [formField]="offerForm.discountType" [class]="inputClass">
-              <option value="Percentage">{{ 'admin.discountPercentage' | t }}</option>
-              <option value="FixedAmount">{{ 'admin.discountFixed' | t }}</option>
-            </select>
+            <div class="mt-1">
+              <app-select
+                inputId="discountType"
+                [formField]="offerForm.discountType"
+                [options]="discountOptions()"
+              />
+            </div>
           </div>
           <div>
             <label for="value" class="text-sm font-medium text-fg">{{ 'admin.value' | t }}</label>
-            <input id="value" type="number" [formField]="offerForm.value" [class]="inputClass" />
+            <div class="mt-1">
+              <app-number-input inputId="value" [formField]="offerForm.value" [step]="5" />
+            </div>
           </div>
         </div>
 
@@ -107,14 +118,14 @@ function defaultModel(): OfferFormModel {
               <p class="text-sm font-medium text-fg">{{ 'admin.targetCategories' | t }}</p>
               <div class="mt-2 max-h-44 space-y-1 overflow-y-auto rounded-md border border-muted bg-surface-2 p-2">
                 @for (category of categories(); track category.id) {
-                  <label class="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm text-fg hover:bg-muted/40">
-                    <input
-                      type="checkbox"
+                  <div class="rounded px-1 py-1 hover:bg-muted/40">
+                    <app-checkbox
                       [checked]="model().categoryIds.includes(category.id)"
-                      (change)="toggleCategory(category.id)"
-                    />
-                    {{ category.name }}
-                  </label>
+                      (checkedChange)="toggleCategory(category.id)"
+                    >
+                      {{ category.name }}
+                    </app-checkbox>
+                  </div>
                 } @empty {
                   <p class="px-1 text-xs text-fg-muted">—</p>
                 }
@@ -141,17 +152,17 @@ function defaultModel(): OfferFormModel {
 
               <div class="mt-2 max-h-52 space-y-1 overflow-y-auto rounded-md border border-muted bg-surface-2 p-2">
                 @for (product of products(); track product.id) {
-                  <label class="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm text-fg hover:bg-muted/40">
-                    <input
-                      type="checkbox"
+                  <div class="rounded px-1 py-1 hover:bg-muted/40">
+                    <app-checkbox
                       [checked]="model().productIds.includes(product.id)"
-                      (change)="toggleProduct(product.id)"
-                    />
+                      (checkedChange)="toggleProduct(product.id)"
+                    >
                     <span class="block h-9 w-9 shrink-0 overflow-hidden rounded">
                       <app-safe-image [src]="product.image" [compact]="true" />
                     </span>
                     <span class="line-clamp-2 leading-tight">{{ product.name }}</span>
-                  </label>
+                    </app-checkbox>
+                  </div>
                 } @empty {
                   <p class="px-1 text-xs text-fg-muted">
                     {{ productLoading() ? ('app.loading' | t) : '—' }}
@@ -191,11 +202,15 @@ function defaultModel(): OfferFormModel {
         <div class="grid gap-4 sm:grid-cols-2">
           <div>
             <label for="startsAt" class="text-sm font-medium text-fg">{{ 'admin.startsAt' | t }}</label>
-            <input id="startsAt" type="datetime-local" [formField]="offerForm.startsAt" [class]="inputClass" />
+            <div class="mt-1">
+              <app-datetime-input inputId="startsAt" [formField]="offerForm.startsAt" />
+            </div>
           </div>
           <div>
             <label for="endsAt" class="text-sm font-medium text-fg">{{ 'admin.endsAt' | t }}</label>
-            <input id="endsAt" type="datetime-local" [formField]="offerForm.endsAt" [class]="inputClass" />
+            <div class="mt-1">
+              <app-datetime-input inputId="endsAt" [formField]="offerForm.endsAt" />
+            </div>
           </div>
         </div>
 
@@ -243,14 +258,8 @@ function defaultModel(): OfferFormModel {
                 <label for="bannerColor" class="text-sm font-medium text-fg">
                   {{ 'admin.bannerColor' | t }}
                 </label>
-                <div class="mt-1 flex items-center gap-2">
-                  <input
-                    type="color"
-                    class="h-10 w-12 shrink-0 cursor-pointer rounded border border-muted bg-transparent"
-                    [value]="offerForm.bannerBackgroundColor().value() || '#f099be'"
-                    (input)="setBannerColor($event)"
-                  />
-                  <input id="bannerColor" placeholder="#f099be" [formField]="offerForm.bannerBackgroundColor" [class]="inputClass" />
+                <div class="mt-1">
+                  <app-color-input inputId="bannerColor" [formField]="offerForm.bannerBackgroundColor" />
                 </div>
               </div>
               <app-image-input
@@ -296,10 +305,9 @@ function defaultModel(): OfferFormModel {
           </div>
         </fieldset>
 
-        <label class="flex cursor-pointer items-center gap-2 text-sm text-fg">
-          <input type="checkbox" [formField]="offerForm.isActive" />
+        <app-checkbox [switch]="true" [formField]="offerForm.isActive">
           {{ 'admin.active' | t }}
-        </label>
+        </app-checkbox>
 
         @if (errorMessage()) {
           <p class="text-sm text-danger">{{ errorMessage() }}</p>
@@ -323,8 +331,14 @@ function defaultModel(): OfferFormModel {
 export class OfferFormPage implements OnInit {
   private readonly repository = inject(AdminRepository);
   private readonly router = inject(Router);
+  private readonly translations = inject(TranslationService);
 
   readonly id = input<string>();
+
+  protected readonly discountOptions = computed<SelectOption[]>(() => [
+    { value: 'Percentage', label: this.translations.t('admin.discountPercentage') },
+    { value: 'FixedAmount', label: this.translations.t('admin.discountFixed') },
+  ]);
 
   protected readonly icons = OFFER_ICONS;
   protected readonly submitting = signal(false);
@@ -445,11 +459,6 @@ export class OfferFormPage implements OnInit {
 
   setBannerImage(url: string): void {
     this.model.update((current) => ({ ...current, bannerImageUrl: url }));
-  }
-
-  setBannerColor(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    this.model.update((current) => ({ ...current, bannerBackgroundColor: value }));
   }
 
   setDetailBackgroundImage(url: string): void {

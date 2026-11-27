@@ -18,6 +18,9 @@ import { TranslationService } from '../../../core/i18n/translation-service';
 import { ButtonComponent } from '../../../shared/ui/button/button';
 import { Category, ProductAttribute } from '../../catalog/domain/catalog-models';
 import { AdminRepository, ProductWriteRequest } from '../infrastructure/admin-repository';
+import { CheckboxComponent } from '../../../shared/ui/checkbox/checkbox';
+import { NumberInputComponent } from '../../../shared/ui/number-input/number-input';
+import { SelectComponent, SelectOption } from '../../../shared/ui/select/select';
 import { ImageInputComponent } from './image-input';
 
 interface VariantFormModel {
@@ -50,7 +53,16 @@ const EMPTY_MODEL: ProductFormModel = {
 @Component({
   selector: 'app-product-form-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FormField, ButtonComponent, ImageInputComponent, TPipe],
+  imports: [
+    RouterLink,
+    FormField,
+    ButtonComponent,
+    ImageInputComponent,
+    SelectComponent,
+    NumberInputComponent,
+    CheckboxComponent,
+    TPipe,
+  ],
   template: `
     <div class="mx-auto max-w-2xl px-4 py-6">
       <h1 class="text-2xl font-bold text-fg">
@@ -108,11 +120,10 @@ const EMPTY_MODEL: ProductFormModel = {
                       {{ 'admin.variantPrice' | t }}
                     </label>
                   }
-                  <input
-                    [id]="'variant-price-' + i"
-                    type="number"
+                  <app-number-input
+                    [inputId]="'variant-price-' + i"
                     [formField]="variant.price"
-                    [class]="inputClass"
+                    [step]="50"
                   />
                   @if (errorOf(variant.price())) {
                     <p class="mt-1 text-xs text-danger">{{ errorOf(variant.price()) }}</p>
@@ -151,12 +162,13 @@ const EMPTY_MODEL: ProductFormModel = {
           <label for="category" class="text-sm font-medium text-fg">
             {{ 'admin.category' | t }} *
           </label>
-          <select id="category" [formField]="productForm.categoryId" [class]="inputClass">
-            <option value="" disabled>—</option>
-            @for (category of categories(); track category.id) {
-              <option [value]="category.id">{{ category.name }}</option>
-            }
-          </select>
+          <div class="mt-1">
+            <app-select
+              inputId="category"
+              [formField]="productForm.categoryId"
+              [options]="categoryOptions()"
+            />
+          </div>
           @if (errorOf(productForm.categoryId())) {
             <p class="mt-1 text-xs text-danger">{{ errorOf(productForm.categoryId()) }}</p>
           }
@@ -186,10 +198,9 @@ const EMPTY_MODEL: ProductFormModel = {
           <p class="-mt-2 text-xs text-fg-muted">{{ 'admin.field.imageRequired' | t }}</p>
         }
 
-        <label class="flex items-center gap-2 text-sm text-fg">
-          <input type="checkbox" [formField]="productForm.isActive" />
+        <app-checkbox [switch]="true" [formField]="productForm.isActive">
           {{ 'admin.active' | t }}
-        </label>
+        </app-checkbox>
 
         @if (errorMessage()) {
           <p class="text-sm text-danger">{{ errorMessage() }}</p>
@@ -249,6 +260,10 @@ export class ProductFormPage implements OnInit {
     maxLength(path.description, 2000, { message: 'admin.field.descriptionMax' });
     required(path.imageUrl, { message: 'admin.field.imageRequired' });
   });
+
+  protected readonly categoryOptions = computed<SelectOption[]>(() =>
+    this.categories().map((category) => ({ value: category.id, label: category.name })),
+  );
 
   protected readonly maxVariants = MAX_VARIANTS;
   protected readonly variantCount = computed(() => this.model().variants.length);
