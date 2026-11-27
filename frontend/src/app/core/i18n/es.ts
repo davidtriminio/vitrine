@@ -100,6 +100,15 @@ export const es = {
   'admin.status.inactive': 'Inactivo',
 
   'admin.deleteTitle': 'Eliminar',
+  'admin.deleteAction': 'Eliminar',
+  'admin.editAction': 'Editar',
+  'admin.delete.success': 'Se eliminó correctamente.',
+  'admin.delete.error.categoryHasProducts':
+    'No se puede eliminar una categoría que todavía tiene productos. Muévelos o elimínalos primero.',
+  'admin.delete.error.conflict': 'No se pudo eliminar porque está en uso.',
+  'admin.delete.error.notFound': 'Ese elemento ya no existe. Actualizamos la lista.',
+  'admin.delete.error.unauthorized': 'Tu sesión venció. Vuelve a ingresar.',
+  'admin.delete.error.generic': 'No se pudo eliminar. Intenta de nuevo.',
   'admin.deleteConfirm': 'Eliminar',
   'admin.deleteProductMessage': '¿Seguro que querés eliminar el producto «{name}»? Esta acción no se puede deshacer.',
   'admin.deleteOfferMessage': '¿Seguro que querés eliminar la oferta «{name}»? Esta acción no se puede deshacer.',

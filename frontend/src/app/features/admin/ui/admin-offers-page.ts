@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { LucidePencil, LucidePlus } from '@lucide/angular';
+import { LucidePencil, LucidePlus, LucideTrash2 } from '@lucide/angular';
 import { AppError } from '../../../core/errors/app-error';
 import { TPipe } from '../../../core/i18n/t-pipe';
 import { TranslationService } from '../../../core/i18n/translation-service';
+import { AlertComponent } from '../../../shared/ui/alert/alert';
+import { ICON_BUTTON_CLASS, ICON_BUTTON_DANGER_CLASS } from '../../../shared/ui/icon-button/icon-button-class';
+import { deleteErrorKey } from '../application/delete-error';
 import { BadgeComponent } from '../../../shared/ui/badge/badge';
-import { ButtonComponent } from '../../../shared/ui/button/button';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { OfferAdmin } from '../infrastructure/offer-admin';
 import { AdminRepository } from '../infrastructure/admin-repository';
@@ -19,9 +21,10 @@ import { AdminNavComponent } from './admin-nav';
     RouterLink,
     DatePipe,
     LucidePencil,
+    LucideTrash2,
+    AlertComponent,
     LucidePlus,
     BadgeComponent,
-    ButtonComponent,
     ConfirmDialogComponent,
     AdminNavComponent,
     TPipe,
@@ -40,6 +43,12 @@ import { AdminNavComponent } from './admin-nav';
           {{ 'admin.newOffer' | t }}
         </a>
       </div>
+
+      @if (notice(); as n) {
+        <div class="mt-4">
+          <app-alert [tone]="n.tone">{{ n.text }}</app-alert>
+        </div>
+      }
 
       <div class="mt-6 overflow-x-auto rounded-lg border border-muted">
         <table class="w-full text-left text-sm">
@@ -73,11 +82,19 @@ import { AdminNavComponent } from './admin-nav';
                   <div class="flex justify-end gap-2">
                     <a
                       [routerLink]="['/admin/ofertas', offer.id]"
-                      class="inline-flex items-center gap-1 text-fg-muted hover:text-fg"
+                      [class]="iconButton"
+                      [attr.aria-label]="'admin.editAction' | t"
                     >
-                      <svg lucidePencil [size]="16"></svg>
+                      <svg lucidePencil [size]="16" aria-hidden="true"></svg>
                     </a>
-                    <app-button variant="danger" (click)="askRemove(offer)">✕</app-button>
+                    <button
+                      type="button"
+                      (click)="askRemove(offer)"
+                      [class]="iconButtonDanger"
+                      [attr.aria-label]="'admin.deleteAction' | t"
+                    >
+                      <svg lucideTrash2 [size]="16" aria-hidden="true"></svg>
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -86,9 +103,6 @@ import { AdminNavComponent } from './admin-nav';
         </table>
       </div>
 
-      @if (error()) {
-        <p class="mt-4 text-sm text-danger">{{ error()?.title }}</p>
-      }
     </div>
 
     <app-confirm-dialog
@@ -108,9 +122,11 @@ export class AdminOffersPage implements OnInit {
   private readonly translations = inject(TranslationService);
 
   protected readonly offers = signal<OfferAdmin[]>([]);
-  protected readonly error = signal<AppError | null>(null);
   protected readonly pendingDelete = signal<OfferAdmin | null>(null);
   protected readonly deleting = signal(false);
+  protected readonly notice = signal<{ tone: 'error' | 'success'; text: string } | null>(null);
+  protected readonly iconButton = ICON_BUTTON_CLASS;
+  protected readonly iconButtonDanger = ICON_BUTTON_DANGER_CLASS;
 
   protected readonly deleteMessage = computed(() => {
     const offer = this.pendingDelete();
@@ -124,12 +140,12 @@ export class AdminOffersPage implements OnInit {
   load(): void {
     this.repository.getOffers().subscribe({
       next: (offers) => this.offers.set(offers),
-      error: (error: AppError) => this.error.set(error),
+      error: () => this.notice.set({ tone: 'error', text: this.translations.t('catalog.error') }),
     });
   }
 
   askRemove(offer: OfferAdmin): void {
-    this.error.set(null);
+    this.notice.set(null);
     this.pendingDelete.set(offer);
   }
 
@@ -144,12 +160,16 @@ export class AdminOffersPage implements OnInit {
       next: () => {
         this.deleting.set(false);
         this.pendingDelete.set(null);
+        this.notice.set({ tone: 'success', text: this.translations.t('admin.delete.success') });
         this.load();
       },
       error: (error: AppError) => {
         this.deleting.set(false);
         this.pendingDelete.set(null);
-        this.error.set(error);
+        this.notice.set({ tone: 'error', text: this.translations.t(deleteErrorKey(error)) });
+        if (error.status === 404) {
+          this.load();
+        }
       },
     });
   }

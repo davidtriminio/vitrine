@@ -1,0 +1,23 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+
+/** Inline status message (success / error) announced to screen readers. */
+@Component({
+  selector: 'app-alert',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <p
+      [attr.role]="tone() === 'error' ? 'alert' : 'status'"
+      class="border-l-4 px-4 py-3 text-sm"
+      [class]="
+        tone() === 'error'
+          ? 'border-danger bg-danger/10 text-danger'
+          : 'border-success bg-success/10 text-success'
+      "
+    >
+      <ng-content />
+    </p>
+  `,
+})
+export class AlertComponent {
+  readonly tone = input<'error' | 'success'>('error');
+}
