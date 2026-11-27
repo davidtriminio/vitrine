@@ -8,7 +8,6 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { ButtonComponent } from '../button/button';
 
 let dialogSeq = 0;
 
@@ -21,8 +20,7 @@ let dialogSeq = 0;
 @Component({
   selector: 'app-confirm-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent],
-  template: `
+    template: `
     @if (open()) {
       <div
         class="fixed inset-0 z-50 flex items-center justify-center p-4"
@@ -31,22 +29,28 @@ let dialogSeq = 0;
         [attr.aria-labelledby]="titleId"
         [attr.aria-describedby]="messageId"
       >
-        <div class="absolute inset-0 bg-black/50" (click)="cancel.emit()" aria-hidden="true"></div>
-        <div class="relative w-full max-w-sm rounded-lg border border-muted bg-surface p-5 shadow-xl">
-          <h2 [id]="titleId" class="text-lg font-bold text-fg">{{ title() }}</h2>
-          <p [id]="messageId" class="mt-2 text-sm text-fg-muted">{{ message() }}</p>
-          <div class="mt-5 flex justify-end gap-2">
+        <div class="absolute inset-0 bg-black/60" (click)="cancel.emit()" aria-hidden="true"></div>
+        <div class="relative w-full max-w-md rounded-lg bg-surface p-8 text-center shadow-xl">
+          <h2 [id]="titleId" class="font-serif text-3xl uppercase tracking-[0.12em] text-fg">{{ title() }}</h2>
+          <p [id]="messageId" class="mt-4 text-xs font-medium uppercase tracking-[0.18em] text-fg-muted">{{ message() }}</p>
+          <div class="mt-8 flex justify-center gap-3">
             <button
               #cancelButton
               type="button"
               (click)="cancel.emit()"
-              class="cursor-pointer rounded-md border border-muted px-4 py-2 text-sm text-fg-muted hover:text-fg"
+              class="cursor-pointer border border-fg-muted px-6 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-fg hover:bg-surface-2"
             >
               {{ cancelLabel() }}
             </button>
-            <app-button variant="danger" [loading]="loading()" (click)="confirm.emit()">
+            <button
+              type="button"
+              [disabled]="loading()"
+              [attr.aria-busy]="loading()"
+              (click)="confirm.emit()"
+              class="cursor-pointer bg-danger px-6 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            >
               {{ confirmLabel() }}
-            </app-button>
+            </button>
           </div>
         </div>
       </div>
