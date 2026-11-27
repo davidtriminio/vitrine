@@ -109,7 +109,7 @@ public sealed class ProductService : IProductService
         var sku = Product.NormalizeSku(request.Sku);
         if (await _products.SkuExistsAsync(sku, null, ct))
         {
-            throw new ConflictException($"A product with SKU '{sku}' already exists.");
+            throw new ConflictException($"A product with SKU '{sku}' already exists.", "product.sku_exists");
         }
 
         var product = new Product(
@@ -142,7 +142,7 @@ public sealed class ProductService : IProductService
         var sku = Product.NormalizeSku(request.Sku);
         if (await _products.SkuExistsAsync(sku, id, ct))
         {
-            throw new ConflictException($"A product with SKU '{sku}' already exists.");
+            throw new ConflictException($"A product with SKU '{sku}' already exists.", "product.sku_exists");
         }
 
         product.Update(
