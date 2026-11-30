@@ -51,6 +51,17 @@ describe('WhatsappService', () => {
     expect(text).toContain('Precio: L 1500.00');
   });
 
+  it('adds the product web link when given', () => {
+    const link = service.buildLink('50499998888', buildProduct(), '', null, null, 'https://tienda.com/producto/p1');
+    const text = decodeURIComponent(link.split('text=')[1]);
+    expect(text).toContain('Ver en la web: https://tienda.com/producto/p1');
+  });
+
+  it('omits the web link line when not given', () => {
+    const text = decodeURIComponent(service.buildLink('50499998888', buildProduct(), '').split('text=')[1]);
+    expect(text).not.toContain('Ver en la web');
+  });
+
   it('sends a buyer-proposed amount flagged for confirmation instead of the listed price', () => {
     const variant = { name: 'Grande', price: { ...PRICE, finalPrice: 1500 } };
     const link = service.buildLink('50499998888', buildProduct(), '', variant, 600);

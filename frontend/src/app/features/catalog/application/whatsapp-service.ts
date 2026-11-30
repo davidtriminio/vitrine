@@ -14,6 +14,7 @@ export class WhatsappService {
     customMessage: string,
     variant: ProductVariant | null = null,
     customPrice: number | null = null,
+    productUrl: string | null = null,
   ): string {
     const lines: string[] = [];
     lines.push(`Hola, me interesa este producto:`);
@@ -33,6 +34,10 @@ export class WhatsappService {
     } else {
       const price = variant?.price ?? product.price;
       lines.push(`• Precio: L ${price.finalPrice.toFixed(2)}`);
+    }
+
+    if (productUrl) {
+      lines.push(`• Ver en la web: ${productUrl}`);
     }
 
     if (product.images.length > 0) {

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, OnInit } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { FormField, form } from '@angular/forms/signals';
@@ -236,6 +237,7 @@ export class ProductDetailPage implements OnInit {
   private readonly settings = inject(SettingsStore);
   private readonly whatsapp = inject(WhatsappService);
   private readonly apiBaseUrl = inject(API_BASE_URL);
+  private readonly document = inject(DOCUMENT);
   private readonly meta = inject(Meta);
   private readonly title = inject(Title);
   private readonly translations = inject(TranslationService);
@@ -247,6 +249,11 @@ export class ProductDetailPage implements OnInit {
   protected readonly error = signal<AppError | null>(null);
   protected readonly copied = signal<boolean>(false);
   protected readonly selectedIndex = signal(0);
+
+  /** Public storefront page of this product, sent in the WhatsApp message. */
+  private readonly storefrontUrl = computed(
+    () => `${this.document.location.origin}/producto/${this.id()}`,
+  );
 
   /** "Otro precio": the buyer proposes an amount different from the listed options. */
   protected readonly customMode = signal(false);
@@ -295,6 +302,7 @@ export class ProductDetailPage implements OnInit {
       this.messageModel().message,
       currentProduct.variants.length > 1 ? this.selectedVariant() : null,
       this.customMode() ? this.customAmount() : null,
+      this.storefrontUrl(),
     );
   });
 
