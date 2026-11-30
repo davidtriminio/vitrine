@@ -28,6 +28,7 @@ public sealed class ProductService : IProductService
     private readonly IProductRepository _products;
     private readonly ICategoryRepository _categories;
     private readonly IOfferRepository _offers;
+    private readonly IEventRepository _events;
     private readonly IUnitOfWork _unitOfWork;
     private readonly PricingService _pricing;
     private readonly IClock _clock;
@@ -36,6 +37,7 @@ public sealed class ProductService : IProductService
         IProductRepository products,
         ICategoryRepository categories,
         IOfferRepository offers,
+        IEventRepository events,
         IUnitOfWork unitOfWork,
         PricingService pricing,
         IClock clock)
@@ -43,6 +45,7 @@ public sealed class ProductService : IProductService
         _products = products;
         _categories = categories;
         _offers = offers;
+        _events = events;
         _unitOfWork = unitOfWork;
         _pricing = pricing;
         _clock = clock;
@@ -63,6 +66,18 @@ public sealed class ProductService : IProductService
                 ?? throw new NotFoundException($"Offer '{offerId}' was not found.");
             offerProductIds = offer.ProductIds.ToList();
             offerCategoryIds = offer.CategoryIds.ToList();
+        }
+        else if (query.EventId is Guid eventId)
+        {
+            // Event view: restrict to the products curated for one event (public: active only).
+            var catalogEvent = await _events.GetByIdAsync(eventId, ct);
+            if (catalogEvent is null || (!catalogEvent.IsActive && !query.IncludeInactive))
+            {
+                throw new NotFoundException($"Event '{eventId}' was not found.");
+            }
+
+            offerProductIds = catalogEvent.ProductIds.ToList();
+            offerCategoryIds = Array.Empty<Guid>();
         }
         else if (query.OnlyOnOffer)
         {

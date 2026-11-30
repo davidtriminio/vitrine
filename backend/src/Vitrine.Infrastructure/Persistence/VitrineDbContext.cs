@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Vitrine.Domain.Branding;
 using Vitrine.Domain.Catalog;
 using Vitrine.Domain.Common;
+using Vitrine.Domain.Events;
 using Vitrine.Domain.Identity;
 using Vitrine.Domain.Offers;
 
@@ -21,6 +22,7 @@ public sealed class VitrineDbContext : DbContext
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Offer> Offers => Set<Offer>();
+    public DbSet<CatalogEvent> Events => Set<CatalogEvent>();
     public DbSet<BrandSettings> BrandSettings => Set<BrandSettings>();
     public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
 
@@ -151,6 +153,25 @@ public sealed class VitrineDbContext : DbContext
             entity.Property(o => o.BannerImageUrl).HasMaxLength(2048);
             entity.Property(o => o.DetailBackgroundImageUrl).HasMaxLength(2048);
             entity.Property(o => o.DetailBackgroundImageOpacity);
+        });
+
+        // ---- Event (themed occasion that groups products) ----
+        modelBuilder.Entity<CatalogEvent>(entity =>
+        {
+            entity.ToTable("Events");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(CatalogEvent.NameMaxLength);
+            entity.Property(e => e.Slug).IsRequired().HasMaxLength(140);
+            entity.HasIndex(e => e.Slug).IsUnique();
+            entity.Property(e => e.Description).IsRequired().HasMaxLength(CatalogEvent.DescriptionMaxLength);
+            entity.Property(e => e.CoverImageUrl).HasMaxLength(2048);
+            entity.Property(e => e.IsActive);
+
+            entity.Property(e => e.ProductIds)
+                .HasField("_productIds")
+                .UsePropertyAccessMode(PropertyAccessMode.Field)
+                .HasConversion(guidListConverter, guidListComparer)
+                .HasColumnName("ProductIds");
         });
 
         // ---- BrandSettings (singleton row) ----

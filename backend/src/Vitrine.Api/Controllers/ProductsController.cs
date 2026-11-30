@@ -25,9 +25,10 @@ public sealed class ProductsController : ControllerBase
         [FromQuery] bool onlyOnOffer = false,
         [FromQuery] Guid? offerId = null,
         [FromQuery] ProductSort sort = ProductSort.IdAsc,
+        [FromQuery] Guid? eventId = null,
         CancellationToken ct = default) =>
         _products.ListAsync(
-            new ProductQuery(page, pageSize, categoryId, search, onlyOnOffer, OfferId: offerId, Sort: sort),
+            new ProductQuery(page, pageSize, categoryId, search, onlyOnOffer, OfferId: offerId, Sort: sort, EventId: eventId),
             ct);
 
     /// <summary>Admin listing including inactive products.</summary>
