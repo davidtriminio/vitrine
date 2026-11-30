@@ -5,17 +5,20 @@ namespace Vitrine.Domain.Events;
 
 /// <summary>
 /// A themed occasion ("Graduaciones", "San Valentín", "Día de la madre", "Flores amarillas"…)
-/// that groups the products ("ramos") suited to it. A product can belong to several events.
-/// Unlike an offer it carries no pricing rule: it only curates what the storefront shows.
+/// that groups what suits it: whole categories and/or individual products ("ramos"), like an
+/// offer's targets. A product shows in an event when it is chosen directly or its category is.
+/// A product can belong to several events. It carries no pricing rule: it only curates.
 /// </summary>
 public sealed class CatalogEvent
 {
     public const int NameMaxLength = 120;
     public const int DescriptionMaxLength = 2000;
     public const int MaxProducts = 200;
+    public const int MaxCategories = 50;
 
     private static readonly Regex SlugPattern = new("^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.Compiled);
 
+    private readonly List<Guid> _categoryIds = new();
     private readonly List<Guid> _productIds = new();
 
     public Guid Id { get; private set; }
@@ -28,8 +31,15 @@ public sealed class CatalogEvent
 
     public bool IsActive { get; private set; }
 
-    /// <summary>Products ("ramos") shown for this event.</summary>
+    /// <summary>Categories shown as a whole for this event.</summary>
+    public IReadOnlyList<Guid> CategoryIds => _categoryIds;
+
+    /// <summary>Individual products ("ramos") shown for this event.</summary>
     public IReadOnlyList<Guid> ProductIds => _productIds;
+
+    /// <summary>True when this event shows the product, directly or through its category.</summary>
+    public bool Includes(Guid productId, Guid categoryId) =>
+        _productIds.Contains(productId) || _categoryIds.Contains(categoryId);
 
     // EF Core materialization constructor.
     private CatalogEvent()
@@ -46,13 +56,14 @@ public sealed class CatalogEvent
         string? description,
         string? coverImageUrl,
         bool isActive,
-        IEnumerable<Guid> productIds)
+        IEnumerable<Guid> productIds,
+        IEnumerable<Guid>? categoryIds = null)
     {
         Id = id == Guid.Empty ? Guid.NewGuid() : id;
         Name = string.Empty;
         Slug = string.Empty;
         Description = string.Empty;
-        Apply(name, slug, description, coverImageUrl, isActive, productIds);
+        Apply(name, slug, description, coverImageUrl, isActive, productIds, categoryIds);
     }
 
     public void Update(
@@ -61,8 +72,9 @@ public sealed class CatalogEvent
         string? description,
         string? coverImageUrl,
         bool isActive,
-        IEnumerable<Guid> productIds) =>
-        Apply(name, slug, description, coverImageUrl, isActive, productIds);
+        IEnumerable<Guid> productIds,
+        IEnumerable<Guid>? categoryIds = null) =>
+        Apply(name, slug, description, coverImageUrl, isActive, productIds, categoryIds);
 
     /// <summary>Normalizes free text into a URL-safe slug (lowercase, hyphen-separated).</summary>
     public static string NormalizeSlug(string slug) => (slug ?? string.Empty).Trim().ToLowerInvariant();
@@ -73,7 +85,8 @@ public sealed class CatalogEvent
         string? description,
         string? coverImageUrl,
         bool isActive,
-        IEnumerable<Guid> productIds)
+        IEnumerable<Guid> productIds,
+        IEnumerable<Guid>? categoryIds)
     {
         var trimmedName = (name ?? string.Empty).Trim();
         if (trimmedName.Length == 0 || trimmedName.Length > NameMaxLength)
@@ -99,11 +112,19 @@ public sealed class CatalogEvent
             throw new DomainException($"An event can have at most {MaxProducts} products.");
         }
 
+        var categories = (categoryIds ?? Array.Empty<Guid>()).Where(id => id != Guid.Empty).Distinct().ToList();
+        if (categories.Count > MaxCategories)
+        {
+            throw new DomainException($"An event can have at most {MaxCategories} categories.");
+        }
+
         Name = trimmedName;
         Slug = normalizedSlug;
         Description = trimmedDescription;
         CoverImageUrl = string.IsNullOrWhiteSpace(coverImageUrl) ? null : coverImageUrl.Trim();
         IsActive = isActive;
+        _categoryIds.Clear();
+        _categoryIds.AddRange(categories);
         _productIds.Clear();
         _productIds.AddRange(ids);
     }

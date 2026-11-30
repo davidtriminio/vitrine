@@ -167,6 +167,12 @@ public sealed class VitrineDbContext : DbContext
             entity.Property(e => e.CoverImageUrl).HasMaxLength(2048);
             entity.Property(e => e.IsActive);
 
+            entity.Property(e => e.CategoryIds)
+                .HasField("_categoryIds")
+                .UsePropertyAccessMode(PropertyAccessMode.Field)
+                .HasConversion(guidListConverter, guidListComparer)
+                .HasColumnName("CategoryIds");
+
             entity.Property(e => e.ProductIds)
                 .HasField("_productIds")
                 .UsePropertyAccessMode(PropertyAccessMode.Field)

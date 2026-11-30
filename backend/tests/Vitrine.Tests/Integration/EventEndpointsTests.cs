@@ -53,6 +53,51 @@ public sealed class EventEndpointsTests : IClassFixture<VitrineApiFactory>
     }
 
     [Fact]
+    public async Task Event_CanTargetWholeCategories_AndCombineWithProducts()
+    {
+        var admin = await AdminAsync();
+        var categories = (await admin.GetFromJsonAsync<List<CategoryResponse>>("/api/v1/categories"))!;
+        var withProducts = categories.First(c => c.ProductCount > 0);
+        var all = (await admin.GetFromJsonAsync<ProductPage>("/api/v1/products?pageSize=100"))!.Items;
+        var inCategory = all.Where(p => p.CategoryId == withProducts.Id).Select(p => p.Id).ToList();
+        var outside = all.First(p => p.CategoryId != withProducts.Id).Id;
+        var slug = UniqueSlug("flores-amarillas");
+
+        var created = await admin.PostAsJsonAsync("/api/v1/events",
+            new CreateEventRequest("Flores amarillas", slug, null, null, true, new[] { outside }, new[] { withProducts.Id }));
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var body = await created.Content.ReadFromJsonAsync<EventResponse>();
+        body!.CategoryIds.Should().Equal(withProducts.Id);
+
+        var anonymous = _factory.CreateClient();
+        var summary = await anonymous.GetFromJsonAsync<EventSummaryResponse>($"/api/v1/events/by-slug/{slug}");
+        summary!.ProductCount.Should().Be(inCategory.Count + 1);
+
+        var shown = await anonymous.GetFromJsonAsync<ProductPage>($"/api/v1/products?eventId={body.Id}&pageSize=100");
+        shown!.Items.Select(p => p.Id).Should().BeEquivalentTo(inCategory.Append(outside));
+    }
+
+    [Fact]
+    public async Task EventWithOnlyACategory_IsListedPublicly_AndUnknownCategoryIsRejected()
+    {
+        var admin = await AdminAsync();
+        var category = (await admin.GetFromJsonAsync<List<CategoryResponse>>("/api/v1/categories"))!
+            .First(c => c.ProductCount > 0);
+        var slug = UniqueSlug("solo-categoria");
+
+        var created = await admin.PostAsJsonAsync("/api/v1/events",
+            new CreateEventRequest("Solo categoría", slug, null, null, true, null, new[] { category.Id }));
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        (await _factory.CreateClient().GetFromJsonAsync<List<EventSummaryResponse>>("/api/v1/events"))!
+            .Should().Contain(e => e.Slug == slug);
+
+        var unknown = await admin.PostAsJsonAsync("/api/v1/events",
+            new CreateEventRequest("Categoría falsa", UniqueSlug("x"), null, null, true, null, new[] { Guid.NewGuid() }));
+        unknown.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task InactiveEvent_IsHiddenFromThePublic()
     {
         var admin = await AdminAsync();

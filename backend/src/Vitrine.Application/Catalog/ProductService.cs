@@ -77,7 +77,7 @@ public sealed class ProductService : IProductService
             }
 
             offerProductIds = catalogEvent.ProductIds.ToList();
-            offerCategoryIds = Array.Empty<Guid>();
+            offerCategoryIds = catalogEvent.CategoryIds.ToList();
         }
         else if (query.OnlyOnOffer)
         {

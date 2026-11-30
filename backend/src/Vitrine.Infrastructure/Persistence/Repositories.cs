@@ -73,10 +73,15 @@ public sealed class ProductRepository : IProductRepository
         return new PagedProducts(items, total);
     }
 
-    public Task<int> CountActiveAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+    public Task<int> CountActiveAsync(
+        IReadOnlyCollection<Guid> productIds,
+        IReadOnlyCollection<Guid> categoryIds,
+        CancellationToken ct = default)
     {
-        var list = ids.ToArray();
-        return _db.Products.CountAsync(p => p.IsActive && list.Contains(p.Id), ct);
+        var products = productIds.ToArray();
+        var categories = categoryIds.ToArray();
+        return _db.Products.CountAsync(
+            p => p.IsActive && (products.Contains(p.Id) || categories.Contains(p.CategoryId)), ct);
     }
 
     public Task<int> CountExistingAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)

@@ -28,12 +28,18 @@ public sealed class EventService : IEventService
 {
     private readonly IEventRepository _events;
     private readonly IProductRepository _products;
+    private readonly ICategoryRepository _categories;
     private readonly IUnitOfWork _unitOfWork;
 
-    public EventService(IEventRepository events, IProductRepository products, IUnitOfWork unitOfWork)
+    public EventService(
+        IEventRepository events,
+        IProductRepository products,
+        ICategoryRepository categories,
+        IUnitOfWork unitOfWork)
     {
         _events = events;
         _products = products;
+        _categories = categories;
         _unitOfWork = unitOfWork;
     }
 
@@ -43,7 +49,7 @@ public sealed class EventService : IEventService
         var result = new List<EventSummaryResponse>();
         foreach (var catalogEvent in events)
         {
-            var count = await _products.CountActiveAsync(catalogEvent.ProductIds, ct);
+            var count = await _products.CountActiveAsync(catalogEvent.ProductIds, catalogEvent.CategoryIds, ct);
             if (count > 0)
             {
                 result.Add(ToSummary(catalogEvent, count));
@@ -61,7 +67,7 @@ public sealed class EventService : IEventService
             throw new NotFoundException($"Event '{slug}' was not found.");
         }
 
-        var count = await _products.CountActiveAsync(catalogEvent.ProductIds, ct);
+        var count = await _products.CountActiveAsync(catalogEvent.ProductIds, catalogEvent.CategoryIds, ct);
         return ToSummary(catalogEvent, count);
     }
 
@@ -93,14 +99,15 @@ public sealed class EventService : IEventService
             request.Description,
             request.CoverImageUrl,
             request.IsActive,
-            request.ProductIds ?? Array.Empty<Guid>());
+            request.ProductIds ?? Array.Empty<Guid>(),
+            request.CategoryIds ?? Array.Empty<Guid>());
 
         if (await _events.SlugExistsAsync(catalogEvent.Slug, null, ct))
         {
             throw new ConflictException($"An event with slug '{catalogEvent.Slug}' already exists.", "event.slug_exists");
         }
 
-        await EnsureProductsExistAsync(catalogEvent.ProductIds, ct);
+        await EnsureTargetsExistAsync(catalogEvent, ct);
 
         await _events.AddAsync(catalogEvent, ct);
         await _unitOfWork.SaveChangesAsync(ct);
@@ -119,14 +126,15 @@ public sealed class EventService : IEventService
             request.Description,
             request.CoverImageUrl,
             request.IsActive,
-            request.ProductIds ?? Array.Empty<Guid>());
+            request.ProductIds ?? Array.Empty<Guid>(),
+            request.CategoryIds ?? Array.Empty<Guid>());
 
         if (await _events.SlugExistsAsync(catalogEvent.Slug, id, ct))
         {
             throw new ConflictException($"An event with slug '{catalogEvent.Slug}' already exists.", "event.slug_exists");
         }
 
-        await EnsureProductsExistAsync(catalogEvent.ProductIds, ct);
+        await EnsureTargetsExistAsync(catalogEvent, ct);
 
         _events.Update(catalogEvent);
         await _unitOfWork.SaveChangesAsync(ct);
@@ -143,23 +151,30 @@ public sealed class EventService : IEventService
         await _unitOfWork.SaveChangesAsync(ct);
     }
 
-    private async Task EnsureProductsExistAsync(IReadOnlyCollection<Guid> productIds, CancellationToken ct)
+    private async Task EnsureTargetsExistAsync(CatalogEvent catalogEvent, CancellationToken ct)
     {
-        if (productIds.Count == 0)
+        if (catalogEvent.ProductIds.Count > 0)
         {
-            return;
+            var existing = await _products.CountExistingAsync(catalogEvent.ProductIds, ct);
+            if (existing != catalogEvent.ProductIds.Count)
+            {
+                throw new NotFoundException("One or more products of the event were not found.");
+            }
         }
 
-        var existing = await _products.CountExistingAsync(productIds, ct);
-        if (existing != productIds.Count)
+        if (catalogEvent.CategoryIds.Count > 0)
         {
-            throw new NotFoundException("One or more products of the event were not found.");
+            var known = (await _categories.GetAllAsync(ct)).Select(c => c.Id).ToHashSet();
+            if (catalogEvent.CategoryIds.Any(id => !known.Contains(id)))
+            {
+                throw new NotFoundException("One or more categories of the event were not found.");
+            }
         }
     }
 
     private async Task<EventResponse> ToResponseAsync(CatalogEvent catalogEvent, CancellationToken ct)
     {
-        var count = await _products.CountActiveAsync(catalogEvent.ProductIds, ct);
+        var count = await _products.CountActiveAsync(catalogEvent.ProductIds, catalogEvent.CategoryIds, ct);
         return new EventResponse(
             catalogEvent.Id,
             catalogEvent.Name,
@@ -167,6 +182,7 @@ public sealed class EventService : IEventService
             catalogEvent.Description,
             catalogEvent.CoverImageUrl,
             catalogEvent.IsActive,
+            catalogEvent.CategoryIds.ToList(),
             catalogEvent.ProductIds.ToList(),
             count);
     }

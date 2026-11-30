@@ -55,8 +55,11 @@ public interface IProductRepository
         IReadOnlyCollection<Guid>? onOfferCategoryIds,
         CancellationToken ct = default);
 
-    /// <summary>How many of the given ids are active (visible) products.</summary>
-    Task<int> CountActiveAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
+    /// <summary>Active (visible) products that are one of the given ids or belong to one of the given categories.</summary>
+    Task<int> CountActiveAsync(
+        IReadOnlyCollection<Guid> productIds,
+        IReadOnlyCollection<Guid> categoryIds,
+        CancellationToken ct = default);
 
     /// <summary>How many of the given ids exist as products (active or not).</summary>
     Task<int> CountExistingAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
