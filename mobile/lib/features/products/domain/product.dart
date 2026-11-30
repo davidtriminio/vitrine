@@ -65,11 +65,15 @@ class ProductPage {
     required this.items,
     required this.page,
     required this.totalPages,
+    this.totalItems = 0,
   });
 
   final List<Product> items;
   final int page;
   final int totalPages;
+
+  /// Total products matching the query (0 when the server did not say).
+  final int totalItems;
 
   bool get hasMore => page < totalPages;
 }
