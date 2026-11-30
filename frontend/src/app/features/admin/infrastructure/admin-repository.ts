@@ -12,6 +12,7 @@ import {
   mapProduct,
 } from '../../catalog/infrastructure/catalog-dtos';
 import { BrandSettings, BrandSettingsDto, mapBrandSettings } from '../../../core/settings/brand-settings';
+import { EventAdmin, EventAdminDto, EventWriteRequest, mapEventAdmin } from './event-admin';
 import { OfferAdmin, OfferWriteRequest, mapOfferAdmin } from './offer-admin';
 import { BrandSettingsUpdate } from './settings-admin';
 
@@ -112,6 +113,28 @@ export class AdminRepository {
 
   deleteOffer(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/offers/${id}`);
+  }
+
+  getEvents(): Observable<EventAdmin[]> {
+    return this.http
+      .get<EventAdminDto[]>(`${this.base}/events/all`)
+      .pipe(map((dtos) => dtos.map(mapEventAdmin)));
+  }
+
+  getEvent(id: string): Observable<EventAdmin> {
+    return this.http.get<EventAdminDto>(`${this.base}/events/${id}`).pipe(map(mapEventAdmin));
+  }
+
+  createEvent(request: EventWriteRequest): Observable<EventAdmin> {
+    return this.http.post<EventAdminDto>(`${this.base}/events`, request).pipe(map(mapEventAdmin));
+  }
+
+  updateEvent(id: string, request: EventWriteRequest): Observable<EventAdmin> {
+    return this.http.put<EventAdminDto>(`${this.base}/events/${id}`, request).pipe(map(mapEventAdmin));
+  }
+
+  deleteEvent(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/events/${id}`);
   }
 
   uploadImage(file: File): Observable<string> {
