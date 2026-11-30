@@ -135,6 +135,10 @@ export const es = {
   'admin.editEvent': 'Editar evento',
   'admin.deleteEventMessage': '¿Seguro que quieres eliminar el evento «{name}»? Los productos no se borran.',
   'admin.event.products': 'Productos del evento',
+  'admin.event.target': 'Qué muestra este evento',
+  'admin.event.categories': 'Categorías completas',
+  'admin.event.targetHint':
+    'Puedes elegir categorías enteras, productos sueltos o ambos. Un producto aparece si está elegido o si su categoría lo está.',
   'admin.event.empty': 'Aún no hay eventos. Crea el primero, por ejemplo «Graduaciones».',
   'admin.event.namePlaceholder': 'Ej. Graduaciones, San Valentín, Día de la madre',
   'admin.event.slugHint': 'Es la dirección del evento en la web. Se genera sola a partir del nombre.',

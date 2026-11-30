@@ -5,6 +5,7 @@ import { AppError } from '../../../core/errors/app-error';
 import { TranslationKey } from '../../../core/i18n/es';
 import { TPipe } from '../../../core/i18n/t-pipe';
 import { TranslationService } from '../../../core/i18n/translation-service';
+import { Category } from '../../catalog/domain/catalog-models';
 import { ButtonComponent } from '../../../shared/ui/button/button';
 import { CheckboxComponent } from '../../../shared/ui/checkbox/checkbox';
 import { PickerComponent, PickerItem } from '../../../shared/ui/picker/picker';
@@ -19,6 +20,7 @@ interface EventFormModel {
   description: string;
   coverImageUrl: string;
   isActive: boolean;
+  categoryIds: string[];
   productIds: string[];
 }
 
@@ -91,7 +93,23 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
           (valueChange)="setCover($event)"
         />
 
-        <div>
+        <!-- What the event shows: whole categories and/or specific products ("ramos"). -->
+        <fieldset class="space-y-5 rounded-lg border border-muted p-4">
+          <legend class="px-1 text-sm font-semibold text-fg-muted">{{ 'admin.event.target' | t }}</legend>
+
+          <div>
+            <p class="text-sm font-medium text-fg">{{ 'admin.event.categories' | t }}</p>
+            <div class="mt-2">
+              <app-picker
+                [items]="categoryItems()"
+                [selected]="selectedCategories()"
+                [title]="'admin.event.categories' | t"
+                (toggled)="toggleCategory($event)"
+              />
+            </div>
+          </div>
+
+          <div>
           <p class="text-sm font-medium text-fg">{{ 'admin.event.products' | t }}</p>
           <div class="mt-2">
             <app-picker
@@ -111,7 +129,10 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
               (pageChanged)="goToProductPage($event)"
             />
           </div>
-        </div>
+          </div>
+
+          <p class="text-xs text-fg-muted">{{ 'admin.event.targetHint' | t }}</p>
+        </fieldset>
 
         <app-checkbox [switch]="true" [formField]="eventForm.isActive">
           {{ 'admin.active' | t }}
@@ -159,6 +180,7 @@ export class EventFormPage implements OnInit {
     description: '',
     coverImageUrl: '',
     isActive: true,
+    categoryIds: [],
     productIds: [],
   });
 
@@ -168,6 +190,16 @@ export class EventFormPage implements OnInit {
     required(path.slug);
     maxLength(path.slug, 140);
     maxLength(path.description, 2000);
+  });
+
+  // ---- category picker (few items, filtered locally) ----
+  private readonly categories = signal<Category[]>([]);
+  protected readonly categoryItems = computed<PickerItem[]>(() =>
+    this.categories().map((c) => ({ id: c.id, label: c.name })),
+  );
+  protected readonly selectedCategories = computed<PickerItem[]>(() => {
+    const ids = this.model().categoryIds;
+    return this.categoryItems().filter((item) => ids.includes(item.id));
   });
 
   // ---- product picker (remote search + paging; names cached across pages) ----
@@ -193,6 +225,10 @@ export class EventFormPage implements OnInit {
 
   ngOnInit(): void {
     this.loadProducts();
+    this.repository.getCategories().subscribe({
+      next: (categories) => this.categories.set(categories),
+      error: () => this.categories.set([]),
+    });
 
     const editId = this.id();
     if (editId) {
@@ -206,6 +242,7 @@ export class EventFormPage implements OnInit {
             description: event.description,
             coverImageUrl: event.coverImageUrl ?? '',
             isActive: event.isActive,
+            categoryIds: event.categoryIds,
             productIds: event.productIds,
           });
         },
@@ -224,6 +261,13 @@ export class EventFormPage implements OnInit {
 
   protected setCover(url: string): void {
     this.model.update((m) => ({ ...m, coverImageUrl: url }));
+  }
+
+  protected toggleCategory(id: string): void {
+    this.model.update((m) => ({
+      ...m,
+      categoryIds: m.categoryIds.includes(id) ? m.categoryIds.filter((x) => x !== id) : [...m.categoryIds, id],
+    }));
   }
 
   protected toggleProduct(id: string): void {
@@ -300,6 +344,7 @@ export class EventFormPage implements OnInit {
       description: values.description.trim(),
       coverImageUrl: values.coverImageUrl.trim() || null,
       isActive: values.isActive,
+      categoryIds: values.categoryIds,
       productIds: values.productIds,
     };
 

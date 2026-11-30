@@ -6,6 +6,7 @@ export interface EventAdmin {
   description: string;
   coverImageUrl: string | null;
   isActive: boolean;
+  categoryIds: string[];
   productIds: string[];
   /** Active products currently shown to the public. */
   productCount: number;
@@ -17,6 +18,7 @@ export interface EventWriteRequest {
   description: string;
   coverImageUrl: string | null;
   isActive: boolean;
+  categoryIds: string[];
   productIds: string[];
 }
 
@@ -27,6 +29,7 @@ export interface EventAdminDto {
   description?: string | null;
   coverImageUrl?: string | null;
   isActive: boolean;
+  categoryIds?: string[] | null;
   productIds?: string[] | null;
   productCount: number;
 }
@@ -39,6 +42,7 @@ export function mapEventAdmin(dto: EventAdminDto): EventAdmin {
     description: dto.description ?? '',
     coverImageUrl: dto.coverImageUrl ?? null,
     isActive: dto.isActive,
+    categoryIds: dto.categoryIds ?? [],
     productIds: dto.productIds ?? [],
     productCount: dto.productCount,
   };
