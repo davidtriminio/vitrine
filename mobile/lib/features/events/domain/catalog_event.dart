@@ -12,6 +12,7 @@ class CatalogEvent {
     required this.categoryIds,
     required this.productIds,
     required this.productCount,
+    this.showOnHome = false,
   });
 
   final String id;
@@ -22,6 +23,9 @@ class CatalogEvent {
   final bool isActive;
   final List<String> categoryIds;
   final List<String> productIds;
+
+  /// Also featured on the storefront home page.
+  final bool showOnHome;
 
   /// Active products currently shown to the public.
   final int productCount;
@@ -37,6 +41,7 @@ class EventDraft {
     required this.isActive,
     required this.categoryIds,
     required this.productIds,
+    this.showOnHome = false,
   });
 
   final String name;
@@ -46,4 +51,5 @@ class EventDraft {
   final bool isActive;
   final List<String> categoryIds;
   final List<String> productIds;
+  final bool showOnHome;
 }

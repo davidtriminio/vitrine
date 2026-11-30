@@ -11,6 +11,7 @@ const EVENT: EventSummary = {
   slug: 'graduaciones',
   description: '',
   coverImageUrl: null,
+  showOnHome: false,
   productCount: 2,
 };
 

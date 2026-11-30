@@ -98,6 +98,24 @@ public sealed class EventEndpointsTests : IClassFixture<VitrineApiFactory>
     }
 
     [Fact]
+    public async Task ShowOnHome_IsStoredAndExposedPublicly_AndDefaultsToFalse()
+    {
+        var admin = await AdminAsync();
+        var productId = (await admin.GetFromJsonAsync<ProductPage>("/api/v1/products"))!.Items[0].Id;
+        var featured = UniqueSlug("destacado");
+        var plain = UniqueSlug("normal");
+
+        await admin.PostAsJsonAsync("/api/v1/events",
+            new CreateEventRequest("Destacado", featured, null, null, true, new[] { productId }, null, true));
+        await admin.PostAsJsonAsync("/api/v1/events",
+            new CreateEventRequest("Normal", plain, null, null, true, new[] { productId }));
+
+        var list = (await _factory.CreateClient().GetFromJsonAsync<List<EventSummaryResponse>>("/api/v1/events"))!;
+        list.Single(e => e.Slug == featured).ShowOnHome.Should().BeTrue();
+        list.Single(e => e.Slug == plain).ShowOnHome.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task InactiveEvent_IsHiddenFromThePublic()
     {
         var admin = await AdminAsync();

@@ -33,6 +33,7 @@ class _EventFormPageState extends State<EventFormPage> {
   late final TextEditingController _slug;
   late final TextEditingController _description;
   late bool _isActive;
+  late bool _showOnHome;
   String? _coverUrl;
   late final Set<String> _categoryIds;
   late final Set<String> _productIds;
@@ -56,6 +57,7 @@ class _EventFormPageState extends State<EventFormPage> {
     _slug = TextEditingController(text: e?.slug ?? '');
     _description = TextEditingController(text: e?.description ?? '');
     _isActive = e?.isActive ?? true;
+    _showOnHome = e?.showOnHome ?? false;
     _coverUrl = e?.coverImageUrl;
     _categoryIds = {...?e?.categoryIds};
     _productIds = {...?e?.productIds};
@@ -191,6 +193,7 @@ class _EventFormPageState extends State<EventFormPage> {
       description: _description.text.trim(),
       coverImageUrl: (_coverUrl == null || _coverUrl!.isEmpty) ? null : _coverUrl,
       isActive: _isActive,
+      showOnHome: _showOnHome,
       categoryIds: _categoryIds.toList(),
       productIds: _productIds.toList(),
     );
@@ -284,6 +287,13 @@ class _EventFormPageState extends State<EventFormPage> {
               title: Text(tr('events.isActive')),
               value: _isActive,
               onChanged: (v) => setState(() => _isActive = v),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(tr('events.showOnHome')),
+              subtitle: Text(tr('events.showOnHomeHint')),
+              value: _showOnHome,
+              onChanged: (v) => setState(() => _showOnHome = v),
             ),
             const SizedBox(height: 8),
             Text(tr('events.target'), style: Theme.of(context).textTheme.titleMedium),

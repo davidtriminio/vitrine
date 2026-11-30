@@ -18,7 +18,10 @@ import { Product, hasMultiplePrices } from '../domain/catalog-models';
         [routerLink]="['/producto', product().id]"
         class="flex cursor-pointer flex-col focus-visible:outline-offset-4"
       >
-        <div class="relative aspect-[4/5] overflow-hidden rounded-lg bg-surface-2">
+        <div
+          class="relative aspect-[4/5] overflow-hidden bg-surface-2"
+          [class.rounded-lg]="!square()"
+        >
           <app-safe-image
             [src]="product().images[0]"
             [alt]="product().name"
@@ -56,7 +59,8 @@ import { Product, hasMultiplePrices } from '../domain/catalog-models';
                 role="radio"
                 [attr.aria-checked]="i === selectedIndex()"
                 (click)="selectedIndex.set(i)"
-                class="rounded-md border px-2.5 py-1 text-xs transition-colors"
+                class="border px-2.5 py-1 text-xs transition-colors"
+                [class.rounded-md]="!square()"
                 [class]="
                   i === selectedIndex()
                     ? 'border-accent bg-accent text-accent-fg'
@@ -84,6 +88,8 @@ import { Product, hasMultiplePrices } from '../domain/catalog-models';
 })
 export class ProductCardComponent {
   readonly product = input.required<Product>();
+  /** Sharp corners (used by the events sections). */
+  readonly square = input(false);
   protected readonly multiplePrices = computed(() => hasMultiplePrices(this.product()));
   protected readonly selectedIndex = signal(0);
   protected readonly selectedPrice = computed(

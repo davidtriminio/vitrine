@@ -5,6 +5,7 @@ import { TranslationService } from '../../../core/i18n/translation-service';
 import { SelectComponent, SelectOption } from '../../../shared/ui/select/select';
 import { SettingsStore } from '../../../core/settings/settings-store';
 import { ButtonComponent } from '../../../shared/ui/button/button';
+import { FeaturedEventsComponent } from '../../events/ui/featured-events';
 import { OffersCarouselComponent } from '../../offers/ui/offers-carousel';
 import { ProductSort } from '../domain/catalog-models';
 import { CatalogStore } from '../application/catalog-store';
@@ -17,6 +18,7 @@ import { ProductCardComponent } from './product-card';
   imports: [
     ProductCardComponent,
     OffersCarouselComponent,
+    FeaturedEventsComponent,
     ButtonComponent,
     SelectComponent,
     LucideSearch,
@@ -63,6 +65,9 @@ import { ProductCardComponent } from './product-card';
           <app-offers-carousel [offers]="store.offers()" />
         </div>
       }
+
+      <!-- Events the admin chose to feature on the home page -->
+      <app-featured-events />
 
       <!-- Category navigation -->
       <nav [attr.aria-label]="'catalog.categoriesLabel' | t" class="border-b border-muted">

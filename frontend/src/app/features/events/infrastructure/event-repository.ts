@@ -12,6 +12,7 @@ export interface EventSummaryDto {
   slug: string;
   description?: string | null;
   coverImageUrl?: string | null;
+  showOnHome?: boolean;
   productCount: number;
 }
 
@@ -22,6 +23,7 @@ export function mapEventSummary(dto: EventSummaryDto): EventSummary {
     slug: dto.slug,
     description: dto.description ?? '',
     coverImageUrl: dto.coverImageUrl ?? null,
+    showOnHome: dto.showOnHome ?? false,
     productCount: dto.productCount,
   };
 }
@@ -46,8 +48,8 @@ export class EventRepository {
       .pipe(map(mapEventSummary));
   }
 
-  getProductsByEvent(eventId: string, page: number): Observable<Paged<Product>> {
-    const params = new HttpParams().set('page', page).set('pageSize', PAGE_SIZE).set('eventId', eventId);
+  getProductsByEvent(eventId: string, page: number, pageSize = PAGE_SIZE): Observable<Paged<Product>> {
+    const params = new HttpParams().set('page', page).set('pageSize', pageSize).set('eventId', eventId);
     return this.http
       .get<PagedDto<ProductDto>>(`${this.apiBaseUrl}/api/v1/products`, { params })
       .pipe(map(mapPagedProducts));

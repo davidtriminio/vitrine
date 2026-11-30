@@ -9,6 +9,7 @@ CatalogEvent eventFromDto(Map<String, dynamic> dto) => CatalogEvent(
       description: (dto['description'] as String?) ?? '',
       coverImageUrl: dto['coverImageUrl'] as String?,
       isActive: dto['isActive'] as bool,
+      showOnHome: (dto['showOnHome'] as bool?) ?? false,
       categoryIds: ((dto['categoryIds'] as List<dynamic>?) ?? const []).cast<String>(),
       productIds: ((dto['productIds'] as List<dynamic>?) ?? const []).cast<String>(),
       productCount: (dto['productCount'] as num?)?.toInt() ?? 0,
@@ -21,6 +22,7 @@ Map<String, dynamic> eventDraftToDto(EventDraft d) => {
       'description': d.description,
       'coverImageUrl': d.coverImageUrl,
       'isActive': d.isActive,
+      'showOnHome': d.showOnHome,
       'categoryIds': d.categoryIds,
       'productIds': d.productIds,
     };
