@@ -11,6 +11,8 @@ import { SettingsStore } from '../../../core/settings/settings-store';
 import { BadgeComponent } from '../../../shared/ui/badge/badge';
 import { WhatsappIconComponent } from '../../../shared/ui/whatsapp-icon/whatsapp-icon';
 import { MoneyPipe } from '../../../shared/pipes/money-pipe';
+import { AlertComponent } from '../../../shared/ui/alert/alert';
+import { NumberInputComponent } from '../../../shared/ui/number-input/number-input';
 import { SafeImageComponent } from '../../../shared/ui/safe-image/safe-image';
 import { Product } from '../domain/catalog-models';
 import { CatalogRepository } from '../infrastructure/catalog-repository';
@@ -28,6 +30,8 @@ import { WhatsappService } from '../application/whatsapp-service';
     BadgeComponent,
     WhatsappIconComponent,
     SafeImageComponent,
+    NumberInputComponent,
+    AlertComponent,
     MoneyPipe,
     TPipe,
   ],
@@ -66,8 +70,14 @@ import { WhatsappService } from '../application/whatsapp-service';
             </span>
 
             <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span class="text-2xl font-bold text-fg">{{ selectedPrice().finalPrice | money }}</span>
-              @if (selectedPrice().hasDiscount) {
+              @if (customMode()) {
+                <span class="text-2xl font-bold text-fg">
+                  {{ customAmountValid() ? (customAmount()! | money) : ('product.otherPrice' | t) }}
+                </span>
+              } @else {
+                <span class="text-2xl font-bold text-fg">{{ selectedPrice().finalPrice | money }}</span>
+              }
+              @if (!customMode() && selectedPrice().hasDiscount) {
                 <span class="text-base text-fg-muted line-through">
                   {{ selectedPrice().basePrice | money }}
                 </span>
@@ -75,19 +85,21 @@ import { WhatsappService } from '../application/whatsapp-service';
               }
             </div>
 
-            @if (p.variants.length > 1) {
-              <div class="mt-4">
-                <h2 class="text-sm font-semibold text-fg">{{ 'product.chooseSize' | t }}</h2>
-                <div class="mt-2 flex flex-wrap gap-2" role="radiogroup">
+            <div class="mt-4">
+              <h2 class="text-sm font-semibold text-fg">
+                {{ (p.variants.length > 1 ? 'product.chooseSize' : 'product.choosePrice') | t }}
+              </h2>
+              <div class="mt-2 flex flex-wrap gap-2" role="radiogroup">
+                @if (p.variants.length > 1) {
                   @for (variant of p.variants; track $index; let i = $index) {
                     <button
                       type="button"
                       role="radio"
-                      [attr.aria-checked]="i === selectedIndex()"
-                      (click)="selectedIndex.set(i)"
+                      [attr.aria-checked]="!customMode() && i === selectedIndex()"
+                      (click)="chooseVariant(i)"
                       class="rounded-md border px-3 py-2 text-sm transition-colors"
                       [class]="
-                        i === selectedIndex()
+                        !customMode() && i === selectedIndex()
                           ? 'border-accent bg-accent text-accent-fg'
                           : 'border-muted bg-surface text-fg hover:bg-surface-2'
                       "
@@ -96,9 +108,63 @@ import { WhatsappService } from '../application/whatsapp-service';
                       <span class="ml-2 text-xs opacity-80">{{ variant.price.finalPrice | money }}</span>
                     </button>
                   }
-                </div>
+                } @else {
+                  <button
+                    type="button"
+                    role="radio"
+                    [attr.aria-checked]="!customMode()"
+                    (click)="customMode.set(false)"
+                    class="rounded-md border px-3 py-2 text-sm transition-colors"
+                    [class]="
+                      !customMode()
+                        ? 'border-accent bg-accent text-accent-fg'
+                        : 'border-muted bg-surface text-fg hover:bg-surface-2'
+                    "
+                  >
+                    <span class="font-medium">{{ p.variants[0].price.finalPrice | money }}</span>
+                  </button>
+                }
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.aria-checked]="customMode()"
+                  (click)="customMode.set(true)"
+                  class="rounded-md border border-dashed px-3 py-2 text-sm font-medium transition-colors"
+                  [class]="
+                    customMode()
+                      ? 'border-accent bg-accent text-accent-fg'
+                      : 'border-fg-muted bg-surface text-fg hover:bg-surface-2'
+                  "
+                >
+                  {{ 'product.otherPrice' | t }}
+                </button>
               </div>
-            }
+
+              <!-- Always warn: a buyer-proposed amount is only a reference until confirmed. -->
+              @if (customMode()) {
+                <div class="mt-3 max-w-xs">
+                  <label for="customAmount" class="text-sm font-medium text-fg">
+                    {{ 'product.otherPriceLabel' | t }}
+                  </label>
+                  <div class="mt-1">
+                    <app-number-input
+                      inputId="customAmount"
+                      [value]="customAmount()"
+                      (valueChange)="customAmount.set($event)"
+                      [step]="50"
+                      [min]="0.01"
+                      [max]="9999999.99"
+                    />
+                  </div>
+                </div>
+                <div class="mt-3">
+                  <app-alert tone="warning">{{ 'product.otherPriceWarning' | t }}</app-alert>
+                </div>
+                @if (!customAmountValid()) {
+                  <p class="mt-2 text-xs text-danger">{{ 'product.otherPriceInvalid' | t }}</p>
+                }
+              }
+            </div>
 
             @if (p.description) {
               <p class="mt-4 text-sm leading-relaxed text-fg-muted">{{ p.description }}</p>
@@ -134,6 +200,9 @@ import { WhatsappService } from '../application/whatsapp-service';
               <div class="mt-3 flex flex-col gap-2 sm:flex-row">
                 <a
                   [href]="whatsappLink()"
+                  [attr.aria-disabled]="customMode() && !customAmountValid()"
+                  [class.pointer-events-none]="customMode() && !customAmountValid()"
+                  [class.opacity-50]="customMode() && !customAmountValid()"
                   target="_blank"
                   rel="noopener"
                   class="inline-flex w-full items-center justify-center gap-2 rounded-md bg-whatsapp px-4 py-3 text-sm font-semibold text-whatsapp-fg transition-colors hover:bg-whatsapp-strong sm:w-auto"
@@ -179,6 +248,19 @@ export class ProductDetailPage implements OnInit {
   protected readonly copied = signal<boolean>(false);
   protected readonly selectedIndex = signal(0);
 
+  /** "Otro precio": the buyer proposes an amount different from the listed options. */
+  protected readonly customMode = signal(false);
+  protected readonly customAmount = signal<number | null>(null);
+  protected readonly customAmountValid = computed(() => {
+    const amount = this.customAmount();
+    return amount !== null && amount >= 0.01 && amount <= 9_999_999.99;
+  });
+
+  protected chooseVariant(index: number): void {
+    this.selectedIndex.set(index);
+    this.customMode.set(false);
+  }
+
   /** The chosen price option (falls back to the headline price while loading). */
   protected readonly selectedVariant = computed(
     () => this.product()?.variants[this.selectedIndex()] ?? null,
@@ -204,11 +286,15 @@ export class ProductDetailPage implements OnInit {
     if (!currentProduct) {
       return '#';
     }
+    if (this.customMode() && !this.customAmountValid()) {
+      return '#';
+    }
     return this.whatsapp.buildLink(
       this.settings.whatsappNumber(),
       currentProduct,
       this.messageModel().message,
       currentProduct.variants.length > 1 ? this.selectedVariant() : null,
+      this.customMode() ? this.customAmount() : null,
     );
   });
 

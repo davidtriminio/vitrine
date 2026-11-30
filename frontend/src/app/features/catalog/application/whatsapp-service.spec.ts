@@ -50,4 +50,13 @@ describe('WhatsappService', () => {
     expect(text).toContain('Tamaño: Grande');
     expect(text).toContain('Precio: L 1500.00');
   });
+
+  it('sends a buyer-proposed amount flagged for confirmation instead of the listed price', () => {
+    const variant = { name: 'Grande', price: { ...PRICE, finalPrice: 1500 } };
+    const link = service.buildLink('50499998888', buildProduct(), '', variant, 600);
+    const text = decodeURIComponent(link.split('text=')[1]);
+    expect(text).toContain('Otro precio propuesto: L 600.00 (sujeto a confirmación)');
+    expect(text).not.toContain('Precio: L');
+    expect(text).not.toContain('Tamaño: Grande');
+  });
 });

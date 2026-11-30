@@ -13,12 +13,13 @@ export class WhatsappService {
     product: Product,
     customMessage: string,
     variant: ProductVariant | null = null,
+    customPrice: number | null = null,
   ): string {
     const lines: string[] = [];
     lines.push(`Hola, me interesa este producto:`);
     lines.push(`• ${product.name} (${product.sku})`);
 
-    if (variant?.name) {
+    if (customPrice === null && variant?.name) {
       lines.push(`• Tamaño: ${variant.name}`);
     }
 
@@ -26,8 +27,13 @@ export class WhatsappService {
       lines.push(`• ${attribute.key}: ${attribute.value}`);
     }
 
-    const price = variant?.price ?? product.price;
-    lines.push(`• Precio: L ${price.finalPrice.toFixed(2)}`);
+    if (customPrice !== null) {
+      // A buyer-proposed amount: flagged so the store knows to confirm it.
+      lines.push(`• Otro precio propuesto: L ${customPrice.toFixed(2)} (sujeto a confirmación)`);
+    } else {
+      const price = variant?.price ?? product.price;
+      lines.push(`• Precio: L ${price.finalPrice.toFixed(2)}`);
+    }
 
     if (product.images.length > 0) {
       lines.push(product.images[0]);

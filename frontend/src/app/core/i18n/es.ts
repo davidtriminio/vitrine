@@ -45,6 +45,12 @@ export const es = {
   'product.reference': 'Ref. {sku}',
   'product.from': 'Antes',
   'product.fromPrice': 'Desde',
+  'product.choosePrice': 'Elige el precio',
+  'product.otherPrice': 'Otro precio',
+  'product.otherPriceLabel': 'Tu precio (L)',
+  'product.otherPriceWarning':
+    'Atención: este valor es referencial. La tienda confirmará el precio final según el diseño, las flores y la disponibilidad de temporada.',
+  'product.otherPriceInvalid': 'Ingresa un monto válido para continuar.',
   'product.chooseSize': 'Elegí el tamaño',
   'product.notFound': 'Producto no encontrado.',
   'product.backToCatalog': 'Volver al catálogo',
