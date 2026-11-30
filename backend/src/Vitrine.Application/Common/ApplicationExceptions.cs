@@ -11,9 +11,13 @@ public sealed class NotFoundException : Exception
 /// <summary>Request conflicts with current state (e.g. duplicate SKU). Maps to HTTP 409.</summary>
 public sealed class ConflictException : Exception
 {
-    public ConflictException(string message) : base(message)
+    public ConflictException(string message, string? code = null) : base(message)
     {
+        Code = code;
     }
+
+    /// <summary>Stable machine-readable code so clients can show a localized message.</summary>
+    public string? Code { get; }
 }
 
 /// <summary>Authentication failed. Maps to HTTP 401.</summary>

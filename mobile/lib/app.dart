@@ -11,6 +11,9 @@ import 'features/auth/ui/login_page.dart';
 import 'features/categories/application/categories_store.dart';
 import 'features/categories/infrastructure/category_repository.dart';
 import 'features/categories/ui/categories_page.dart';
+import 'features/events/application/events_store.dart';
+import 'features/events/infrastructure/event_repository.dart';
+import 'features/events/ui/events_page.dart';
 import 'features/offers/application/offers_store.dart';
 import 'features/offers/infrastructure/offer_repository.dart';
 import 'features/offers/ui/offers_page.dart';
@@ -75,6 +78,9 @@ class _AdminScope extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => OffersStore(OfferRepository(api))..load(),
         ),
+        ChangeNotifierProvider(
+          create: (_) => EventsStore(EventRepository(api))..load(),
+        ),
       ],
       child: const _HomeShell(),
     );
@@ -95,6 +101,7 @@ class _HomeShellState extends State<_HomeShell> {
     ProductsPage(),
     CategoriesPage(),
     OffersPage(),
+    EventsPage(),
     AccountPage(),
   ];
 
@@ -117,6 +124,10 @@ class _HomeShellState extends State<_HomeShell> {
           NavigationDestination(
             icon: const Icon(Icons.local_offer_outlined),
             label: tr('nav.offers'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.celebration_outlined),
+            label: tr('nav.events'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.person_outline),

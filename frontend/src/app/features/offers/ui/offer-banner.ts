@@ -1,44 +1,56 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { OfferBanner } from '../../catalog/domain/catalog-models';
+import { TPipe } from '../../../core/i18n/t-pipe';
 import { OfferIconComponent } from '../../../shared/ui/offer-icon/offer-icon';
 
 /**
- * Rectangular offer banner (landing style). Composes an optional cover photo with a
- * legibility scrim and the offer text; background color/image come from the offer, so
+ * Landing-style offer banner: full-bleed cover photo, centered serif title, small uppercase
+ * subtitle and a solid CTA, over a legibility scrim; background color/image come from the offer, so
  * each brand decorates promotions without touching this component.
  */
 @Component({
   selector: 'app-offer-banner',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [OfferIconComponent],
+  imports: [OfferIconComponent, TPipe],
   template: `
     <div
-      class="vibe-banner relative flex min-h-36 flex-col justify-center overflow-hidden rounded-lg"
+      class="vibe-banner relative flex min-h-72 items-center justify-center overflow-hidden rounded-lg text-center sm:min-h-96"
       [style.background-color]="offer().bannerBackgroundColor || 'var(--color-primary)'"
     >
-      @if (offer().bannerImageUrl) {
-        <!-- Home banner: the cover photo is shown fully opaque and crisp. -->
+      @if (imageUrl(); as photo) {
+        <!-- Full-bleed cover photo with a light, even scrim so centered text stays legible. -->
         <img
-          [src]="offer().bannerImageUrl"
+          [src]="photo"
           alt=""
+          (error)="failedUrl.set(photo)"
           class="absolute inset-0 h-full w-full object-cover"
         />
-        <div class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-transparent"></div>
+        <div class="absolute inset-0 bg-black/30"></div>
       }
 
-      <div class="relative p-6 sm:p-8">
-        <div class="flex items-center gap-2" [class]="titleColor()">
-          @if (offer().iconName; as icon) {
-            <span class="vibe-banner-icon inline-flex"><app-offer-icon [name]="icon" [size]="28" /></span>
-          }
-          <p class="text-2xl font-bold sm:text-3xl">
-            {{ offer().bannerTitle }}
-          </p>
-        </div>
+      <div class="relative flex max-w-3xl flex-col items-center px-6 py-10 sm:px-8">
+        @if (offer().iconName; as icon) {
+          <span class="vibe-banner-icon mb-3 inline-flex" [class]="titleColor()">
+            <app-offer-icon [name]="icon" [size]="28" />
+          </span>
+        }
+        <p
+          class="font-serif text-4xl font-medium uppercase tracking-[0.12em] sm:text-6xl"
+          [class]="titleColor()"
+        >
+          {{ offer().bannerTitle }}
+        </p>
         @if (offer().bannerSubtitle) {
-          <p class="mt-1 text-sm font-medium sm:text-base" [class]="subtitleColor()">
+          <p class="mt-4 text-xs font-medium uppercase tracking-[0.18em] sm:text-sm" [class]="subtitleColor()">
             {{ offer().bannerSubtitle }}
           </p>
+        }
+        @if (cta()) {
+          <span
+            class="mt-7 inline-block bg-primary-strong px-8 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-white"
+          >
+            {{ 'offer.viewProducts' | t }}
+          </span>
         }
       </div>
     </div>
@@ -46,10 +58,16 @@ import { OfferIconComponent } from '../../../shared/ui/offer-icon/offer-icon';
 })
 export class OfferBannerComponent {
   readonly offer = input.required<OfferBanner>();
+  /** Shows the "see products" call-to-action (the whole banner is the link in the catalog). */
+  readonly cta = input(false);
 
   // Over a photo we need light text; over a solid brand color we use the token pair.
-  protected readonly titleColor = computed(() => (this.offer().bannerImageUrl ? 'text-white' : 'text-primary-fg'));
-  protected readonly subtitleColor = computed(() =>
-    this.offer().bannerImageUrl ? 'text-white/85' : 'text-primary-fg/80',
-  );
+  // A dead photo link falls back to the solid brand color (and its readable text color).
+  protected readonly failedUrl = signal<string | null>(null);
+  protected readonly imageUrl = computed(() => {
+    const url = this.offer().bannerImageUrl?.trim() ?? '';
+    return url && url !== this.failedUrl() ? url : null;
+  });
+  protected readonly titleColor = computed(() => (this.imageUrl() ? 'text-white' : 'text-primary-fg'));
+  protected readonly subtitleColor = computed(() => (this.imageUrl() ? 'text-white/90' : 'text-primary-fg/80'));
 }

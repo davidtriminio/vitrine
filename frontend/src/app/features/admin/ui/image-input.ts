@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, model, signal } from
 import { LucideUpload, LucideX } from '@lucide/angular';
 import { AppError } from '../../../core/errors/app-error';
 import { TPipe } from '../../../core/i18n/t-pipe';
+import { SafeImageComponent } from '../../../shared/ui/safe-image/safe-image';
 import { AdminRepository } from '../infrastructure/admin-repository';
 
 /**
@@ -10,8 +11,9 @@ import { AdminRepository } from '../infrastructure/admin-repository';
  */
 @Component({
   selector: 'app-image-input',
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LucideUpload, LucideX, TPipe],
+  imports: [LucideUpload, LucideX, SafeImageComponent, TPipe],
   template: `
     @if (label(); as text) {
       <label class="text-sm font-medium text-fg">{{ text }}</label>
@@ -20,7 +22,9 @@ import { AdminRepository } from '../infrastructure/admin-repository';
     <div class="mt-1 space-y-2">
       @if (value()) {
         <div class="relative inline-block">
-          <img [src]="value()" alt="" class="h-28 w-28 rounded-md border border-muted object-cover" />
+          <span class="block h-28 w-28 overflow-hidden rounded-md border border-muted">
+            <app-safe-image [src]="value()" />
+          </span>
           <button
             type="button"
             (click)="clear()"

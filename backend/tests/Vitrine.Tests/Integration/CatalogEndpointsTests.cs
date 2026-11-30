@@ -62,4 +62,15 @@ public sealed class CatalogEndpointsTests : IClassFixture<VitrineApiFactory>
         auth!.Token.Should().NotBeNullOrWhiteSpace();
         auth.Role.Should().Be("Admin");
     }
+
+    [Fact]
+    public async Task ListCategories_ReportsActiveProductCounts()
+    {
+        var categories = await _factory.CreateClient()
+            .GetFromJsonAsync<List<CategoryResponse>>("/api/v1/categories");
+
+        categories.Should().NotBeEmpty();
+        categories!.Single(c => c.Slug == "eventos").ProductCount.Should().Be(0);
+        categories.Single(c => c.Slug == "ramos").ProductCount.Should().BeGreaterThan(0);
+    }
 }

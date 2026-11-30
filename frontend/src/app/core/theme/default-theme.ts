@@ -1,5 +1,5 @@
 /**
- * Canonical default theme (florist white-label baseline). Mirrors the token values
+ * Canonical default theme (Atelier Floral: blush pink + sage green). Mirrors the token values
  * declared in styles.css `@theme`. This is the frontend-owned source of defaults:
  *
  *  - Cloning the repo for a new brand = editing these values (and styles.css).
@@ -10,18 +10,18 @@
  * Keys are semantic token names; they become CSS custom properties `--color-<key>`.
  */
 export const DEFAULT_THEME: Readonly<Record<string, string>> = {
-  surface: '#faf7f5',
-  'surface-2': '#f2ebe7',
-  muted: '#dbd4d1',
-  fg: '#2c2724',
-  'fg-muted': '#6b615c',
-  primary: '#f099be',
-  'primary-strong': '#c85688',
-  'primary-fg': '#2c2724',
-  accent: '#8da33c',
-  'accent-strong': '#5f7029',
+  surface: '#fffaf7',
+  'surface-2': '#f7efec',
+  muted: '#e8dcd8',
+  fg: '#2f2a28',
+  'fg-muted': '#6f6562',
+  primary: '#f5bec8',
+  'primary-strong': '#b5586a',
+  'primary-fg': '#3a2a2d',
+  accent: '#678c7d',
+  'accent-strong': '#4d6e60',
   'accent-fg': '#ffffff',
-  ring: '#c85688',
+  ring: '#678c7d',
 };
 
 /** Merges brand overrides over the defaults to produce the effective palette. */

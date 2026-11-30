@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Vitrine.Application.Abstractions;
 using Vitrine.Domain.Branding;
 using Vitrine.Domain.Catalog;
+using Vitrine.Domain.Events;
 using Vitrine.Domain.Identity;
 using Vitrine.Domain.Offers;
 
@@ -72,6 +73,23 @@ public sealed class ProductRepository : IProductRepository
         return new PagedProducts(items, total);
     }
 
+    public Task<int> CountActiveAsync(
+        IReadOnlyCollection<Guid> productIds,
+        IReadOnlyCollection<Guid> categoryIds,
+        CancellationToken ct = default)
+    {
+        var products = productIds.ToArray();
+        var categories = categoryIds.ToArray();
+        return _db.Products.CountAsync(
+            p => p.IsActive && (products.Contains(p.Id) || categories.Contains(p.CategoryId)), ct);
+    }
+
+    public Task<int> CountExistingAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+    {
+        var list = ids.ToArray();
+        return _db.Products.CountAsync(p => list.Contains(p.Id), ct);
+    }
+
     public Task<bool> SkuExistsAsync(string sku, Guid? excludeId = null, CancellationToken ct = default) =>
         _db.Products.AnyAsync(p => p.Sku == sku && (excludeId == null || p.Id != excludeId), ct);
 
@@ -94,6 +112,35 @@ public sealed class ProductRepository : IProductRepository
     public void Remove(Product product) => _db.Products.Remove(product);
 }
 
+public sealed class EventRepository : IEventRepository
+{
+    private readonly VitrineDbContext _db;
+
+    public EventRepository(VitrineDbContext db) => _db = db;
+
+    public async Task<IReadOnlyList<CatalogEvent>> GetAllAsync(CancellationToken ct = default) =>
+        await _db.Events.OrderBy(e => e.Name).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<CatalogEvent>> GetActiveAsync(CancellationToken ct = default) =>
+        await _db.Events.Where(e => e.IsActive).OrderBy(e => e.Name).ToListAsync(ct);
+
+    public Task<CatalogEvent?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        _db.Events.FirstOrDefaultAsync(e => e.Id == id, ct);
+
+    public Task<CatalogEvent?> GetBySlugAsync(string slug, CancellationToken ct = default) =>
+        _db.Events.FirstOrDefaultAsync(e => e.Slug == slug, ct);
+
+    public Task<bool> SlugExistsAsync(string slug, Guid? excludeId = null, CancellationToken ct = default) =>
+        _db.Events.AnyAsync(e => e.Slug == slug && (excludeId == null || e.Id != excludeId), ct);
+
+    public async Task AddAsync(CatalogEvent catalogEvent, CancellationToken ct = default) =>
+        await _db.Events.AddAsync(catalogEvent, ct);
+
+    public void Update(CatalogEvent catalogEvent) => _db.Events.Update(catalogEvent);
+
+    public void Remove(CatalogEvent catalogEvent) => _db.Events.Remove(catalogEvent);
+}
+
 public sealed class CategoryRepository : ICategoryRepository
 {
     private readonly VitrineDbContext _db;
@@ -111,6 +158,13 @@ public sealed class CategoryRepository : ICategoryRepository
 
     public Task<bool> HasProductsAsync(Guid categoryId, CancellationToken ct = default) =>
         _db.Products.AnyAsync(p => p.CategoryId == categoryId, ct);
+
+    public async Task<IReadOnlyDictionary<Guid, int>> GetActiveProductCountsAsync(CancellationToken ct = default) =>
+        await _db.Products
+            .Where(p => p.IsActive)
+            .GroupBy(p => p.CategoryId)
+            .Select(g => new { CategoryId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.CategoryId, x => x.Count, ct);
 
     public async Task AddAsync(Category category, CancellationToken ct = default) =>
         await _db.Categories.AddAsync(category, ct);

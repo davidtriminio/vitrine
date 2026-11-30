@@ -20,6 +20,12 @@ export interface Price {
   appliedOffer: AppliedOffer | null;
 }
 
+/** A price option of a product (name is optional for single-price products). */
+export interface ProductVariant {
+  name: string | null;
+  price: Price;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -29,14 +35,24 @@ export interface Product {
   categoryName: string;
   images: string[];
   attributes: ProductAttribute[];
+  /** Lowest price option ("from" price). */
   price: Price;
+  /** Every price option; always at least one. */
+  variants: ProductVariant[];
   isActive: boolean;
+}
+
+/** True when the product has more than one price option. */
+export function hasMultiplePrices(product: Product): boolean {
+  return product.variants.length > 1;
 }
 
 export interface Category {
   id: string;
   name: string;
   slug: string;
+  /** Active products in the category; null when the API did not report it. */
+  productCount: number | null;
 }
 
 export interface OfferBanner {

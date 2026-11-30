@@ -5,12 +5,16 @@
     <title>Vitrine</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="icon" href="brand/logo-mark.png" />
   </head>
   <body>
     <app-root></app-root>
   </body>
   <script>
-    window.__VITRINE_API__ = 'https://vitrine-api.davidtriminio.dev';
+    // Local development talks to the local API (override with localStorage.vitrineApi to point
+    // at another one, e.g. a second instance); any other host uses the deployed API.
+    window.__VITRINE_API__ = ['localhost', '127.0.0.1'].includes(location.hostname)
+      ? localStorage.getItem('vitrineApi') || 'http://localhost:5044'
+      : 'https://vitrine-api.davidtriminio.dev';
   </script>
 </html>

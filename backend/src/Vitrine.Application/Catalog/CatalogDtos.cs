@@ -22,6 +22,16 @@ public sealed record PriceDto(
     bool HasDiscount,
     AppliedOfferDto? AppliedOffer);
 
+/// <summary>A price option of a product (name is optional) with its own offer-aware price.</summary>
+public sealed record ProductVariantResponse(string? Name, PriceDto Price);
+
+/// <summary>Variant input: an optional name and its list price.</summary>
+public sealed record ProductVariantDto(string? Name, decimal Price);
+
+/// <summary>
+/// <c>Price</c> is the lowest price option ("from" price); <c>Variants</c> always lists every
+/// option (a single-price product has one unnamed variant).
+/// </summary>
 public sealed record ProductResponse(
     Guid Id,
     string Name,
@@ -32,8 +42,13 @@ public sealed record ProductResponse(
     IReadOnlyList<string> Images,
     IReadOnlyList<ProductAttributeDto> Attributes,
     PriceDto Price,
-    bool IsActive);
+    bool IsActive,
+    IReadOnlyList<ProductVariantResponse> Variants);
 
+/// <summary>
+/// When <c>Variants</c> is provided it defines the prices and <c>BasePrice</c> is ignored;
+/// otherwise the product is single-price at <c>BasePrice</c>.
+/// </summary>
 public sealed record CreateProductRequest(
     string Name,
     string Sku,
@@ -42,7 +57,8 @@ public sealed record CreateProductRequest(
     decimal BasePrice,
     IReadOnlyList<string>? Images,
     IReadOnlyList<ProductAttributeDto>? Attributes,
-    bool IsActive = true);
+    bool IsActive = true,
+    IReadOnlyList<ProductVariantDto>? Variants = null);
 
 public sealed record UpdateProductRequest(
     string Name,
@@ -52,11 +68,13 @@ public sealed record UpdateProductRequest(
     decimal BasePrice,
     IReadOnlyList<string>? Images,
     IReadOnlyList<ProductAttributeDto>? Attributes,
-    bool IsActive);
+    bool IsActive,
+    IReadOnlyList<ProductVariantDto>? Variants = null);
 
 public sealed record SkuSuggestionResponse(string Sku);
 
-public sealed record CategoryResponse(Guid Id, string Name, string Slug);
+/// <summary><c>ProductCount</c> counts active products; it is filled by the list endpoint (0 elsewhere).</summary>
+public sealed record CategoryResponse(Guid Id, string Name, string Slug, int ProductCount = 0);
 
 public sealed record CreateCategoryRequest(string Name, string Slug);
 

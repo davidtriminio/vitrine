@@ -67,14 +67,14 @@ public sealed class AuthService : IAuthService
         if (!_passwordHasher.Verify(request.CurrentPassword ?? string.Empty, user.PasswordHash))
         {
             _attempts.RegisterFailure(attemptKey);
-            throw new DomainException("The current password is incorrect.");
+            throw new DomainException("The current password is incorrect.", "password.current_incorrect");
         }
 
         PasswordPolicy.EnsureValid(request.NewPassword);
 
         if (request.NewPassword == request.CurrentPassword)
         {
-            throw new DomainException("The new password must be different from the current one.");
+            throw new DomainException("The new password must be different from the current one.", "password.same_as_current");
         }
 
         _attempts.Reset(attemptKey);

@@ -29,7 +29,10 @@ public sealed class CategoryService : ICategoryService
     public async Task<IReadOnlyList<CategoryResponse>> ListAsync(CancellationToken ct = default)
     {
         var categories = await _categories.GetAllAsync(ct);
-        return categories.Select(CatalogMapper.ToResponse).ToList();
+        var counts = await _categories.GetActiveProductCountsAsync(ct);
+        return categories
+            .Select(c => CatalogMapper.ToResponse(c) with { ProductCount = counts.GetValueOrDefault(c.Id) })
+            .ToList();
     }
 
     public async Task<CategoryResponse> CreateAsync(CreateCategoryRequest request, CancellationToken ct = default)
@@ -38,7 +41,7 @@ public sealed class CategoryService : ICategoryService
 
         if (await _categories.SlugExistsAsync(category.Slug, null, ct))
         {
-            throw new ConflictException($"A category with slug '{category.Slug}' already exists.");
+            throw new ConflictException($"A category with slug '{category.Slug}' already exists.", "category.slug_exists");
         }
 
         await _categories.AddAsync(category, ct);
@@ -56,7 +59,7 @@ public sealed class CategoryService : ICategoryService
 
         if (await _categories.SlugExistsAsync(category.Slug, id, ct))
         {
-            throw new ConflictException($"A category with slug '{category.Slug}' already exists.");
+            throw new ConflictException($"A category with slug '{category.Slug}' already exists.", "category.slug_exists");
         }
 
         _categories.Update(category);
@@ -72,7 +75,7 @@ public sealed class CategoryService : ICategoryService
 
         if (await _categories.HasProductsAsync(id, ct))
         {
-            throw new ConflictException("Cannot delete a category that still has products.");
+            throw new ConflictException("Cannot delete a category that still has products.", "category.has_products");
         }
 
         _categories.Remove(category);
