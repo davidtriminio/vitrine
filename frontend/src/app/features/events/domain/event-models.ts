@@ -5,6 +5,8 @@ export interface EventSummary {
   slug: string;
   description: string;
   coverImageUrl: string | null;
+  /** Also featured on the storefront home page. */
+  showOnHome: boolean;
   /** Active products shown for this event. */
   productCount: number;
 }

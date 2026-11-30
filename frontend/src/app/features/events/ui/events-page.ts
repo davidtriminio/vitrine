@@ -23,11 +23,11 @@ import { EventsStore } from '../application/events-store';
           <!-- Reserves the grid's space while loading. -->
           <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             @for (skeleton of skeletons; track $index) {
-              <div class="aspect-[4/3] animate-pulse rounded-2xl bg-surface-2"></div>
+              <div class="aspect-[4/3] animate-pulse bg-surface-2"></div>
             }
           </div>
         } @else if (store.events().length === 0) {
-          <div class="rounded-2xl border border-muted bg-surface-2 p-10 text-center">
+          <div class="border border-muted bg-surface-2 p-10 text-center">
             <p class="text-sm text-fg-muted">{{ 'events.empty' | t }}</p>
           </div>
         } @else {
@@ -35,7 +35,7 @@ import { EventsStore } from '../application/events-store';
             @for (event of store.events(); track event.id) {
               <a
                 [routerLink]="['/eventos', event.slug]"
-                class="group relative block aspect-[4/3] overflow-hidden rounded-2xl bg-surface-2"
+                class="group relative block aspect-[4/3] overflow-hidden bg-surface-2"
               >
                 <app-safe-image
                   [src]="event.coverImageUrl"

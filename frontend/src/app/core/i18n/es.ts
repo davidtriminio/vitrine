@@ -135,6 +135,8 @@ export const es = {
   'admin.editEvent': 'Editar evento',
   'admin.deleteEventMessage': '¿Seguro que quieres eliminar el evento «{name}»? Los productos no se borran.',
   'admin.event.products': 'Productos del evento',
+  'admin.event.showOnHome': 'Mostrar en la página principal',
+  'admin.event.showOnHomeHint': 'Opcional. Destaca el evento con su portada y algunos productos en el inicio de la tienda.',
   'admin.event.target': 'Qué muestra este evento',
   'admin.event.categories': 'Categorías completas',
   'admin.event.targetHint':
@@ -146,6 +148,8 @@ export const es = {
   'admin.event.cover': 'Imagen de portada',
   'admin.event.error.slugExists': 'Ya existe un evento con ese slug. Cámbialo e intenta de nuevo.',
   'admin.event.error.generic': 'No se pudo guardar el evento. Revisa los datos e intenta de nuevo.',
+  'events.cta': 'Ver evento',
+  'events.viewAll': 'Ver todos los productos',
   'events.title': 'Eventos',
   'events.subtitle': 'Flores para cada ocasión',
   'events.empty': 'Aún no hay eventos disponibles.',

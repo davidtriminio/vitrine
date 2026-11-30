@@ -20,6 +20,7 @@ interface EventFormModel {
   description: string;
   coverImageUrl: string;
   isActive: boolean;
+  showOnHome: boolean;
   categoryIds: string[];
   productIds: string[];
 }
@@ -138,6 +139,13 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
           {{ 'admin.active' | t }}
         </app-checkbox>
 
+        <div>
+          <app-checkbox [switch]="true" [formField]="eventForm.showOnHome">
+            {{ 'admin.event.showOnHome' | t }}
+          </app-checkbox>
+          <p class="mt-1 text-xs text-fg-muted">{{ 'admin.event.showOnHomeHint' | t }}</p>
+        </div>
+
         @if (errorMessage()) {
           <p class="text-sm text-danger" role="alert">{{ errorMessage() }}</p>
         }
@@ -180,6 +188,7 @@ export class EventFormPage implements OnInit {
     description: '',
     coverImageUrl: '',
     isActive: true,
+    showOnHome: false,
     categoryIds: [],
     productIds: [],
   });
@@ -242,6 +251,7 @@ export class EventFormPage implements OnInit {
             description: event.description,
             coverImageUrl: event.coverImageUrl ?? '',
             isActive: event.isActive,
+            showOnHome: event.showOnHome,
             categoryIds: event.categoryIds,
             productIds: event.productIds,
           });
@@ -344,6 +354,7 @@ export class EventFormPage implements OnInit {
       description: values.description.trim(),
       coverImageUrl: values.coverImageUrl.trim() || null,
       isActive: values.isActive,
+      showOnHome: values.showOnHome,
       categoryIds: values.categoryIds,
       productIds: values.productIds,
     };

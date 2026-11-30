@@ -25,12 +25,12 @@ import { EventRepository } from '../infrastructure/event-repository';
       </a>
 
       @if (notFound()) {
-        <div class="mt-6 rounded-2xl border border-muted bg-surface-2 p-10 text-center">
+        <div class="mt-6 border border-muted bg-surface-2 p-10 text-center">
           <p class="text-sm text-fg-muted">{{ 'events.notFound' | t }}</p>
         </div>
       } @else {
         <!-- Header: cover with the event name; keeps its height while loading. -->
-        <section class="relative mt-4 min-h-56 overflow-hidden rounded-2xl bg-surface-2 sm:min-h-72">
+        <section class="relative mt-4 min-h-64 overflow-hidden bg-surface-2 sm:min-h-96">
           @if (event(); as e) {
             @if (e.coverImageUrl) {
               <div class="absolute inset-0">
@@ -42,13 +42,13 @@ import { EventRepository } from '../infrastructure/event-repository';
               <div class="absolute inset-0 bg-primary/40"></div>
             }
             <div
-              class="relative flex min-h-56 flex-col items-center justify-center px-6 py-10 text-center sm:min-h-72"
+              class="relative flex min-h-64 flex-col items-center justify-center px-6 py-12 text-center sm:min-h-96"
               [class]="e.coverImageUrl ? 'text-white' : 'text-fg'"
             >
-              <h1 class="text-4xl uppercase tracking-[0.12em] sm:text-6xl">{{ e.name }}</h1>
+              <h1 class="text-5xl font-normal uppercase tracking-[0.1em] sm:text-7xl">{{ e.name }}</h1>
               @if (e.description) {
                 <p
-                  class="mt-4 max-w-2xl text-sm leading-relaxed"
+                  class="mt-5 max-w-2xl text-xs font-medium uppercase leading-relaxed tracking-[0.2em] sm:text-sm"
                   [class]="e.coverImageUrl ? 'text-white/90' : 'text-fg-muted'"
                 >
                   {{ e.description }}
@@ -64,21 +64,21 @@ import { EventRepository } from '../infrastructure/event-repository';
           @if (loading()) {
             <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               @for (skeleton of skeletons; track $index) {
-                <div class="aspect-[4/5] animate-pulse rounded-lg bg-surface-2"></div>
+                <div class="aspect-[4/5] animate-pulse bg-surface-2"></div>
               }
             </div>
           } @else if (error()) {
-            <div class="rounded-2xl border border-muted bg-surface-2 p-8 text-center">
+            <div class="border border-muted bg-surface-2 p-8 text-center">
               <p class="text-sm text-fg-muted">{{ 'events.error' | t }}</p>
             </div>
           } @else if (products().length === 0) {
-            <div class="rounded-2xl border border-muted bg-surface-2 p-8 text-center">
+            <div class="border border-muted bg-surface-2 p-8 text-center">
               <p class="text-sm text-fg-muted">{{ 'events.noProducts' | t }}</p>
             </div>
           } @else {
             <div class="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-4">
               @for (product of products(); track product.id) {
-                <app-product-card [product]="product" />
+                <app-product-card [product]="product" [square]="true" />
               }
             </div>
 
@@ -88,7 +88,7 @@ import { EventRepository } from '../infrastructure/event-repository';
                   type="button"
                   (click)="go(page() - 1)"
                   [disabled]="page() === 1"
-                  class="cursor-pointer rounded-full border border-muted px-5 py-2 text-sm text-fg hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
+                  class="cursor-pointer border border-muted px-5 py-2 text-sm text-fg hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {{ 'promotion.prev' | t }}
                 </button>
@@ -99,7 +99,7 @@ import { EventRepository } from '../infrastructure/event-repository';
                   type="button"
                   (click)="go(page() + 1)"
                   [disabled]="page() === totalPages()"
-                  class="cursor-pointer rounded-full border border-muted px-5 py-2 text-sm text-fg hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
+                  class="cursor-pointer border border-muted px-5 py-2 text-sm text-fg hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {{ 'promotion.next' | t }}
                 </button>
