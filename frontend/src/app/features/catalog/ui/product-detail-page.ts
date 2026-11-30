@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, OnInit } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { FormField, form } from '@angular/forms/signals';
@@ -11,6 +12,9 @@ import { SettingsStore } from '../../../core/settings/settings-store';
 import { BadgeComponent } from '../../../shared/ui/badge/badge';
 import { WhatsappIconComponent } from '../../../shared/ui/whatsapp-icon/whatsapp-icon';
 import { MoneyPipe } from '../../../shared/pipes/money-pipe';
+import { AlertComponent } from '../../../shared/ui/alert/alert';
+import { NumberInputComponent } from '../../../shared/ui/number-input/number-input';
+import { SafeImageComponent } from '../../../shared/ui/safe-image/safe-image';
 import { Product } from '../domain/catalog-models';
 import { CatalogRepository } from '../infrastructure/catalog-repository';
 import { WhatsappService } from '../application/whatsapp-service';
@@ -26,11 +30,14 @@ import { WhatsappService } from '../application/whatsapp-service';
     LucideShare2,
     BadgeComponent,
     WhatsappIconComponent,
+    SafeImageComponent,
+    NumberInputComponent,
+    AlertComponent,
     MoneyPipe,
     TPipe,
   ],
   template: `
-    <div class="mx-auto max-w-5xl px-4 py-6">
+    <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <a
         routerLink="/"
         class="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg"
@@ -49,29 +56,114 @@ import { WhatsappService } from '../application/whatsapp-service';
         </div>
       } @else if (product(); as p) {
         <div class="mt-6 grid gap-8 md:grid-cols-2">
-          <div class="overflow-hidden rounded-lg bg-muted">
-            @if (p.images.length > 0) {
-              <img [src]="p.images[0]" [alt]="p.name" class="aspect-[4/5] w-full object-cover" />
-            }
+          <div class="aspect-[4/5] w-full overflow-hidden rounded-lg bg-surface-2">
+            <app-safe-image [src]="p.images[0]" [alt]="p.name" [eager]="true" />
           </div>
 
           <div>
-            <p class="text-sm text-fg-muted">{{ p.categoryName }}</p>
-            <h1 class="mt-1 text-2xl font-bold text-fg sm:text-3xl">{{ p.name }}</h1>
+            <p class="text-[13px] font-medium uppercase tracking-[0.2em] text-fg-muted">{{ p.categoryName }}</p>
+            <h1 class="mt-1 text-3xl text-fg sm:text-5xl">{{ p.name }}</h1>
             <!-- Reference number: the primary identifier for buyer and seller. -->
             <span
-              class="mt-2 inline-flex items-center rounded-lg bg-sku px-3 py-1 text-sm font-bold tabular-nums tracking-wide text-sku-fg shadow-sm"
+              class="mt-3 inline-flex items-center rounded-full bg-surface-2 px-3 py-1 text-xs font-medium tabular-nums tracking-wider text-fg-muted"
             >
               {{ 'product.reference' | t: { sku: p.sku } }}
             </span>
 
             <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span class="text-2xl font-bold text-fg">{{ p.price.finalPrice | money }}</span>
-              @if (p.price.hasDiscount) {
+              @if (customMode()) {
+                <span class="text-2xl font-bold text-fg">
+                  {{ customAmountValid() ? (customAmount()! | money) : ('product.otherPrice' | t) }}
+                </span>
+              } @else {
+                <span class="text-2xl font-bold text-fg">{{ selectedPrice().finalPrice | money }}</span>
+              }
+              @if (!customMode() && selectedPrice().hasDiscount) {
                 <span class="text-base text-fg-muted line-through">
-                  {{ p.price.basePrice | money }}
+                  {{ selectedPrice().basePrice | money }}
                 </span>
                 <app-badge tone="offer">{{ 'product.offerBadge' | t }}</app-badge>
+              }
+            </div>
+
+            <div class="mt-4">
+              <h2 class="text-sm font-semibold text-fg">
+                {{ (p.variants.length > 1 ? 'product.chooseSize' : 'product.choosePrice') | t }}
+              </h2>
+              <div class="mt-2 flex flex-wrap gap-2" role="radiogroup">
+                @if (p.variants.length > 1) {
+                  @for (variant of p.variants; track $index; let i = $index) {
+                    <button
+                      type="button"
+                      role="radio"
+                      [attr.aria-checked]="!customMode() && i === selectedIndex()"
+                      (click)="chooseVariant(i)"
+                      class="rounded-md border px-3 py-2 text-sm transition-colors"
+                      [class]="
+                        !customMode() && i === selectedIndex()
+                          ? 'border-accent bg-accent text-accent-fg'
+                          : 'border-muted bg-surface text-fg hover:bg-surface-2'
+                      "
+                    >
+                      <span class="font-medium">{{ variant.name }}</span>
+                      <span class="ml-2 text-xs opacity-80">{{ variant.price.finalPrice | money }}</span>
+                    </button>
+                  }
+                } @else {
+                  <button
+                    type="button"
+                    role="radio"
+                    [attr.aria-checked]="!customMode()"
+                    (click)="customMode.set(false)"
+                    class="rounded-md border px-3 py-2 text-sm transition-colors"
+                    [class]="
+                      !customMode()
+                        ? 'border-accent bg-accent text-accent-fg'
+                        : 'border-muted bg-surface text-fg hover:bg-surface-2'
+                    "
+                  >
+                    <span class="font-medium">{{ p.variants[0].price.finalPrice | money }}</span>
+                  </button>
+                }
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.aria-checked]="customMode()"
+                  (click)="customMode.set(true)"
+                  class="rounded-md border border-dashed px-3 py-2 text-sm font-medium transition-colors"
+                  [class]="
+                    customMode()
+                      ? 'border-accent bg-accent text-accent-fg'
+                      : 'border-fg-muted bg-surface text-fg hover:bg-surface-2'
+                  "
+                >
+                  {{ 'product.otherPrice' | t }}
+                </button>
+              </div>
+
+              <!-- Always warn: a buyer-proposed amount is only a reference until confirmed. -->
+              @if (customMode()) {
+                <div class="mt-3 max-w-xs">
+                  <label for="customAmount" class="text-sm font-medium text-fg">
+                    {{ 'product.otherPriceLabel' | t }}
+                  </label>
+                  <div class="mt-1">
+                    <app-number-input
+                      inputId="customAmount"
+                      [value]="customAmount()"
+                      (valueChange)="customAmount.set($event)"
+                      [step]="50"
+                      [min]="0.01"
+                      [max]="9999999.99"
+                    />
+                  </div>
+                </div>
+                <div class="mt-3">
+                  <app-alert tone="warning">{{ 'product.otherPriceWarning' | t }}</app-alert>
+                </div>
+                @if (!customAmountValid()) {
+                  <p class="mt-2 text-xs text-danger">{{ 'product.otherPriceInvalid' | t }}</p>
+                }
               }
             </div>
 
@@ -109,6 +201,9 @@ import { WhatsappService } from '../application/whatsapp-service';
               <div class="mt-3 flex flex-col gap-2 sm:flex-row">
                 <a
                   [href]="whatsappLink()"
+                  [attr.aria-disabled]="customMode() && !customAmountValid()"
+                  [class.pointer-events-none]="customMode() && !customAmountValid()"
+                  [class.opacity-50]="customMode() && !customAmountValid()"
                   target="_blank"
                   rel="noopener"
                   class="inline-flex w-full items-center justify-center gap-2 rounded-md bg-whatsapp px-4 py-3 text-sm font-semibold text-whatsapp-fg transition-colors hover:bg-whatsapp-strong sm:w-auto"
@@ -142,6 +237,7 @@ export class ProductDetailPage implements OnInit {
   private readonly settings = inject(SettingsStore);
   private readonly whatsapp = inject(WhatsappService);
   private readonly apiBaseUrl = inject(API_BASE_URL);
+  private readonly document = inject(DOCUMENT);
   private readonly meta = inject(Meta);
   private readonly title = inject(Title);
   private readonly translations = inject(TranslationService);
@@ -152,6 +248,33 @@ export class ProductDetailPage implements OnInit {
   protected readonly loading = signal<boolean>(true);
   protected readonly error = signal<AppError | null>(null);
   protected readonly copied = signal<boolean>(false);
+  protected readonly selectedIndex = signal(0);
+
+  /** Public storefront page of this product, sent in the WhatsApp message. */
+  private readonly storefrontUrl = computed(
+    () => `${this.document.location.origin}/producto/${this.id()}`,
+  );
+
+  /** "Otro precio": the buyer proposes an amount different from the listed options. */
+  protected readonly customMode = signal(false);
+  protected readonly customAmount = signal<number | null>(null);
+  protected readonly customAmountValid = computed(() => {
+    const amount = this.customAmount();
+    return amount !== null && amount >= 0.01 && amount <= 9_999_999.99;
+  });
+
+  protected chooseVariant(index: number): void {
+    this.selectedIndex.set(index);
+    this.customMode.set(false);
+  }
+
+  /** The chosen price option (falls back to the headline price while loading). */
+  protected readonly selectedVariant = computed(
+    () => this.product()?.variants[this.selectedIndex()] ?? null,
+  );
+  protected readonly selectedPrice = computed(
+    () => this.selectedVariant()?.price ?? this.product()!.price,
+  );
 
   /**
    * Backend share URL: a server-rendered page carrying Open Graph tags so WhatsApp and
@@ -170,10 +293,16 @@ export class ProductDetailPage implements OnInit {
     if (!currentProduct) {
       return '#';
     }
+    if (this.customMode() && !this.customAmountValid()) {
+      return '#';
+    }
     return this.whatsapp.buildLink(
       this.settings.whatsappNumber(),
       currentProduct,
       this.messageModel().message,
+      currentProduct.variants.length > 1 ? this.selectedVariant() : null,
+      this.customMode() ? this.customAmount() : null,
+      this.storefrontUrl(),
     );
   });
 

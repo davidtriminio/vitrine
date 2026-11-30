@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormField, form, required } from '@angular/forms/signals';
-import { LucidePencil } from '@lucide/angular';
+import { LucidePencil, LucideTrash2 } from '@lucide/angular';
 import { AppError } from '../../../core/errors/app-error';
 import { TPipe } from '../../../core/i18n/t-pipe';
 import { TranslationService } from '../../../core/i18n/translation-service';
+import { AlertComponent } from '../../../shared/ui/alert/alert';
+import { ICON_BUTTON_CLASS, ICON_BUTTON_DANGER_CLASS } from '../../../shared/ui/icon-button/icon-button-class';
+import { deleteErrorKey } from '../application/delete-error';
 import { ButtonComponent } from '../../../shared/ui/button/button';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { Category } from '../../catalog/domain/catalog-models';
@@ -29,7 +32,16 @@ function slugify(value: string): string {
 @Component({
   selector: 'app-admin-categories-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormField, LucidePencil, ButtonComponent, ConfirmDialogComponent, AdminNavComponent, TPipe],
+  imports: [
+    FormField,
+    LucidePencil,
+    LucideTrash2,
+    AlertComponent,
+    ButtonComponent,
+    ConfirmDialogComponent,
+    AdminNavComponent,
+    TPipe,
+  ],
   template: `
     <div class="mx-auto max-w-3xl px-4 py-6">
       <app-admin-nav />
@@ -72,6 +84,12 @@ function slugify(value: string): string {
       }
 
       <!-- List -->
+      @if (notice(); as n) {
+        <div class="mt-4">
+          <app-alert [tone]="n.tone">{{ n.text }}</app-alert>
+        </div>
+      }
+
       <div class="mt-6 overflow-x-auto rounded-lg border border-muted">
         <table class="w-full text-left text-sm">
           <thead class="bg-surface-2 text-fg-muted">
@@ -91,12 +109,19 @@ function slugify(value: string): string {
                     <button
                       type="button"
                       (click)="edit(category)"
-                      class="inline-flex cursor-pointer items-center gap-1 text-fg-muted hover:text-fg"
+                      [class]="iconButton"
                       [attr.aria-label]="'admin.editCategory' | t"
                     >
-                      <svg lucidePencil [size]="16"></svg>
+                      <svg lucidePencil [size]="16" aria-hidden="true"></svg>
                     </button>
-                    <app-button variant="danger" (click)="askRemove(category)">✕</app-button>
+                    <button
+                      type="button"
+                      (click)="askRemove(category)"
+                      [class]="iconButtonDanger"
+                      [attr.aria-label]="'admin.deleteAction' | t"
+                    >
+                      <svg lucideTrash2 [size]="16" aria-hidden="true"></svg>
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -131,6 +156,9 @@ export class AdminCategoriesPage implements OnInit {
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly pendingDelete = signal<Category | null>(null);
+  protected readonly notice = signal<{ tone: 'error' | 'success'; text: string } | null>(null);
+  protected readonly iconButton = ICON_BUTTON_CLASS;
+  protected readonly iconButtonDanger = ICON_BUTTON_DANGER_CLASS;
   protected readonly deleting = signal(false);
 
   protected readonly deleteMessage = computed(() => {
@@ -211,7 +239,7 @@ export class AdminCategoriesPage implements OnInit {
   }
 
   askRemove(category: Category): void {
-    this.errorMessage.set(null);
+    this.notice.set(null);
     this.pendingDelete.set(category);
   }
 
@@ -229,12 +257,16 @@ export class AdminCategoriesPage implements OnInit {
         if (this.editingId() === category.id) {
           this.resetForm();
         }
+        this.notice.set({ tone: 'success', text: this.translations.t('admin.delete.success') });
         this.load();
       },
       error: (error: AppError) => {
         this.deleting.set(false);
         this.pendingDelete.set(null);
-        this.errorMessage.set(error.detail ?? error.title);
+        this.notice.set({ tone: 'error', text: this.translations.t(deleteErrorKey(error)) });
+        if (error.status === 404) {
+          this.load();
+        }
       },
     });
   }

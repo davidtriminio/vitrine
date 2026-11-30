@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucidePencil, LucidePlus } from '@lucide/angular';
+import { LucidePencil, LucidePlus, LucideTrash2 } from '@lucide/angular';
 import { AppError } from '../../../core/errors/app-error';
 import { TPipe } from '../../../core/i18n/t-pipe';
 import { TranslationService } from '../../../core/i18n/translation-service';
+import { AlertComponent } from '../../../shared/ui/alert/alert';
+import { ICON_BUTTON_CLASS, ICON_BUTTON_DANGER_CLASS } from '../../../shared/ui/icon-button/icon-button-class';
+import { deleteErrorKey } from '../application/delete-error';
 import { BadgeComponent } from '../../../shared/ui/badge/badge';
-import { ButtonComponent } from '../../../shared/ui/button/button';
 import { ConfirmDialogComponent } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { MoneyPipe } from '../../../shared/pipes/money-pipe';
 import { Product } from '../../catalog/domain/catalog-models';
@@ -18,9 +20,10 @@ import { AdminNavComponent } from './admin-nav';
   imports: [
     RouterLink,
     LucidePencil,
+    LucideTrash2,
+    AlertComponent,
     LucidePlus,
     BadgeComponent,
-    ButtonComponent,
     ConfirmDialogComponent,
     MoneyPipe,
     AdminNavComponent,
@@ -41,13 +44,19 @@ import { AdminNavComponent } from './admin-nav';
         </a>
       </div>
 
+      @if (notice(); as n) {
+        <div class="mt-4">
+          <app-alert [tone]="n.tone">{{ n.text }}</app-alert>
+        </div>
+      }
+
       <div class="mt-6 overflow-x-auto rounded-lg border border-muted">
         <table class="w-full text-left text-sm">
           <thead class="bg-surface-2 text-fg-muted">
             <tr>
               <th class="px-4 py-3 font-semibold">{{ 'admin.name' | t }}</th>
               <th class="px-4 py-3 font-semibold">{{ 'admin.sku' | t }}</th>
-              <th class="px-4 py-3 font-semibold">{{ 'admin.basePrice' | t }}</th>
+              <th class="px-4 py-3 font-semibold">{{ 'admin.prices' | t }}</th>
               <th class="px-4 py-3 font-semibold">{{ 'admin.active' | t }}</th>
               <th class="px-4 py-3"></th>
             </tr>
@@ -57,7 +66,17 @@ import { AdminNavComponent } from './admin-nav';
               <tr class="border-t border-muted">
                 <td class="px-4 py-3 font-medium text-fg">{{ product.name }}</td>
                 <td class="px-4 py-3 text-fg-muted">{{ product.sku }}</td>
-                <td class="px-4 py-3 text-fg">{{ product.price.basePrice | money }}</td>
+                <td class="px-4 py-3 text-fg">
+                  @if (product.variants.length > 1) {
+                    <span class="text-xs text-fg-muted">{{ 'product.fromPrice' | t }}</span>
+                  }
+                  {{ product.price.basePrice | money }}
+                  @if (product.variants.length > 1) {
+                    <app-badge tone="offer">
+                      {{ 'admin.pricesCount' | t: { count: product.variants.length } }}
+                    </app-badge>
+                  }
+                </td>
                 <td class="px-4 py-3">
                   @if (product.isActive) {
                     <app-badge tone="category">{{ 'admin.status.active' | t }}</app-badge>
@@ -69,11 +88,19 @@ import { AdminNavComponent } from './admin-nav';
                   <div class="flex justify-end gap-2">
                     <a
                       [routerLink]="['/admin/productos', product.id]"
-                      class="inline-flex items-center gap-1 text-fg-muted hover:text-fg"
+                      [class]="iconButton"
+                      [attr.aria-label]="'admin.editAction' | t"
                     >
-                      <svg lucidePencil [size]="16"></svg>
+                      <svg lucidePencil [size]="16" aria-hidden="true"></svg>
                     </a>
-                    <app-button variant="danger" (click)="askRemove(product)">✕</app-button>
+                    <button
+                      type="button"
+                      (click)="askRemove(product)"
+                      [class]="iconButtonDanger"
+                      [attr.aria-label]="'admin.deleteAction' | t"
+                    >
+                      <svg lucideTrash2 [size]="16" aria-hidden="true"></svg>
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -82,9 +109,6 @@ import { AdminNavComponent } from './admin-nav';
         </table>
       </div>
 
-      @if (error()) {
-        <p class="mt-4 text-sm text-danger">{{ error()?.title }}</p>
-      }
     </div>
 
     <app-confirm-dialog
@@ -104,9 +128,11 @@ export class AdminProductsPage implements OnInit {
   private readonly translations = inject(TranslationService);
 
   protected readonly products = signal<Product[]>([]);
-  protected readonly error = signal<AppError | null>(null);
   protected readonly pendingDelete = signal<Product | null>(null);
   protected readonly deleting = signal(false);
+  protected readonly notice = signal<{ tone: 'error' | 'success'; text: string } | null>(null);
+  protected readonly iconButton = ICON_BUTTON_CLASS;
+  protected readonly iconButtonDanger = ICON_BUTTON_DANGER_CLASS;
 
   protected readonly deleteMessage = computed(() => {
     const product = this.pendingDelete();
@@ -120,12 +146,12 @@ export class AdminProductsPage implements OnInit {
   load(): void {
     this.repository.getProducts(1).subscribe({
       next: (paged) => this.products.set(paged.items),
-      error: (error: AppError) => this.error.set(error),
+      error: () => this.notice.set({ tone: 'error', text: this.translations.t('catalog.error') }),
     });
   }
 
   askRemove(product: Product): void {
-    this.error.set(null);
+    this.notice.set(null);
     this.pendingDelete.set(product);
   }
 
@@ -140,12 +166,16 @@ export class AdminProductsPage implements OnInit {
       next: () => {
         this.deleting.set(false);
         this.pendingDelete.set(null);
+        this.notice.set({ tone: 'success', text: this.translations.t('admin.delete.success') });
         this.load();
       },
       error: (error: AppError) => {
         this.deleting.set(false);
         this.pendingDelete.set(null);
-        this.error.set(error);
+        this.notice.set({ tone: 'error', text: this.translations.t(deleteErrorKey(error)) });
+        if (error.status === 404) {
+          this.load();
+        }
       },
     });
   }

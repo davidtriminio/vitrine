@@ -13,6 +13,7 @@ public sealed class Product
 
     private readonly List<string> _images = new();
     private readonly List<ProductAttribute> _attributes = new();
+    private readonly List<ProductVariant> _variants = new();
 
     public Guid Id { get; private set; }
     public string Name { get; private set; }
@@ -25,6 +26,13 @@ public sealed class Product
 
     public IReadOnlyList<string> Images => _images;
     public IReadOnlyList<ProductAttribute> Attributes => _attributes;
+
+    /// <summary>
+    /// Price options. Never empty: a product stored without explicit variants (legacy rows or
+    /// single-price products) exposes one unnamed variant at <see cref="BasePrice"/>.
+    /// </summary>
+    public IReadOnlyList<ProductVariant> Variants =>
+        _variants.Count > 0 ? _variants : new[] { new ProductVariant(null, BasePrice) };
 
     // EF Core materialization constructor.
     private Product()
@@ -44,7 +52,8 @@ public sealed class Product
         IEnumerable<string>? images = null,
         IEnumerable<ProductAttribute>? attributes = null,
         bool isActive = true,
-        DateTimeOffset? createdAt = null)
+        DateTimeOffset? createdAt = null,
+        IEnumerable<ProductVariant>? variants = null)
     {
         Id = id == Guid.Empty ? Guid.NewGuid() : id;
         CategoryId = categoryId;
@@ -54,6 +63,7 @@ public sealed class Product
         Sku = string.Empty;
         Description = string.Empty;
         SetDetails(name, sku, description, basePrice);
+        SetVariants(variants);
 
         if (images is not null)
         {
@@ -74,9 +84,11 @@ public sealed class Product
         Money basePrice,
         IEnumerable<string> images,
         IEnumerable<ProductAttribute> attributes,
-        bool isActive)
+        bool isActive,
+        IEnumerable<ProductVariant>? variants = null)
     {
         SetDetails(name, sku, description, basePrice);
+        SetVariants(variants);
         CategoryId = categoryId;
         IsActive = isActive;
 
@@ -98,6 +110,38 @@ public sealed class Product
         Sku = NormalizeSku(sku);
         Description = (description ?? string.Empty).Trim();
         BasePrice = basePrice;
+    }
+
+    /// <summary>
+    /// Replaces the price options. With no variants the product is single-price (the given
+    /// base price). Otherwise <see cref="BasePrice"/> becomes the lowest variant price — a
+    /// stored "from" price kept only so the database can sort and filter by price.
+    /// </summary>
+    private void SetVariants(IEnumerable<ProductVariant>? variants)
+    {
+        _variants.Clear();
+        var list = variants?.ToList() ?? new List<ProductVariant>();
+        if (list.Count == 0)
+        {
+            return;
+        }
+
+        var duplicated = list
+            .Where(v => v.Name is not null)
+            .GroupBy(v => v.Name!, StringComparer.OrdinalIgnoreCase)
+            .Any(g => g.Count() > 1);
+        if (duplicated)
+        {
+            throw new DomainException("Variant names must be unique within a product.");
+        }
+
+        if (list.Count > 1 && list.Any(v => v.Name is null))
+        {
+            throw new DomainException("Every variant needs a name when a product has several.");
+        }
+
+        _variants.AddRange(list);
+        BasePrice = Money.Of(list.Min(v => v.Price.Amount));
     }
 
     /// <summary>Validates a strictly-numeric SKU and left-pads it to <see cref="SkuWidth"/>.</summary>

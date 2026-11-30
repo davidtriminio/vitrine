@@ -5,10 +5,13 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Vitrine.Domain.Branding;
 using Vitrine.Domain.Catalog;
 using Vitrine.Domain.Common;
+using Vitrine.Domain.Events;
 using Vitrine.Domain.Identity;
 using Vitrine.Domain.Offers;
 
 namespace Vitrine.Infrastructure.Persistence;
+
+internal sealed record VariantRow(string? Name, decimal Price);
 
 public sealed class VitrineDbContext : DbContext
 {
@@ -19,6 +22,7 @@ public sealed class VitrineDbContext : DbContext
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Offer> Offers => Set<Offer>();
+    public DbSet<CatalogEvent> Events => Set<CatalogEvent>();
     public DbSet<BrandSettings> BrandSettings => Set<BrandSettings>();
     public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
 
@@ -61,6 +65,19 @@ public sealed class VitrineDbContext : DbContext
             v => v.Aggregate(0, (hash, item) => HashCode.Combine(hash, item.GetHashCode())),
             v => v.ToList());
 
+        // Variants are stored as a JSON column of plain rows (name + decimal price) and
+        // rebuilt into domain value objects; an empty/missing column means single-price.
+        var variantsConverter = new ValueConverter<IReadOnlyList<ProductVariant>, string>(
+            v => JsonSerializer.Serialize(
+                v.Select(x => new VariantRow(x.Name, x.Price.Amount)).ToList(), jsonOptions),
+            v => (JsonSerializer.Deserialize<List<VariantRow>>(v, jsonOptions) ?? new List<VariantRow>())
+                .Select(r => new ProductVariant(r.Name, Money.Of(r.Price)))
+                .ToList());
+        var variantsComparer = new ValueComparer<IReadOnlyList<ProductVariant>>(
+            (a, b) => a!.SequenceEqual(b!),
+            v => v.Aggregate(0, (hash, item) => HashCode.Combine(hash, item.GetHashCode())),
+            v => v.ToList());
+
         modelBuilder.Entity<Product>(entity =>
         {
             entity.HasKey(p => p.Id);
@@ -89,6 +106,12 @@ public sealed class VitrineDbContext : DbContext
                 .UsePropertyAccessMode(PropertyAccessMode.Field)
                 .HasConversion(attributesConverter, attributesComparer)
                 .HasColumnName("Attributes");
+
+            entity.Property(p => p.Variants)
+                .HasField("_variants")
+                .UsePropertyAccessMode(PropertyAccessMode.Field)
+                .HasConversion(variantsConverter, variantsComparer)
+                .HasColumnName("Variants");
         });
 
         // ---- Offer ----
@@ -130,6 +153,31 @@ public sealed class VitrineDbContext : DbContext
             entity.Property(o => o.BannerImageUrl).HasMaxLength(2048);
             entity.Property(o => o.DetailBackgroundImageUrl).HasMaxLength(2048);
             entity.Property(o => o.DetailBackgroundImageOpacity);
+        });
+
+        // ---- Event (themed occasion that groups products) ----
+        modelBuilder.Entity<CatalogEvent>(entity =>
+        {
+            entity.ToTable("Events");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(CatalogEvent.NameMaxLength);
+            entity.Property(e => e.Slug).IsRequired().HasMaxLength(140);
+            entity.HasIndex(e => e.Slug).IsUnique();
+            entity.Property(e => e.Description).IsRequired().HasMaxLength(CatalogEvent.DescriptionMaxLength);
+            entity.Property(e => e.CoverImageUrl).HasMaxLength(2048);
+            entity.Property(e => e.IsActive);
+
+            entity.Property(e => e.CategoryIds)
+                .HasField("_categoryIds")
+                .UsePropertyAccessMode(PropertyAccessMode.Field)
+                .HasConversion(guidListConverter, guidListComparer)
+                .HasColumnName("CategoryIds");
+
+            entity.Property(e => e.ProductIds)
+                .HasField("_productIds")
+                .UsePropertyAccessMode(PropertyAccessMode.Field)
+                .HasConversion(guidListConverter, guidListComparer)
+                .HasColumnName("ProductIds");
         });
 
         // ---- BrandSettings (singleton row) ----

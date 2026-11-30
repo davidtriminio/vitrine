@@ -16,6 +16,11 @@ class ProductRepository {
     return productPageFromDto(json);
   }
 
+  Future<Product> get(String id) async {
+    final json = await _api.get('/api/v1/products/$id') as Map<String, dynamic>;
+    return productFromDto(json);
+  }
+
   Future<String> nextSku() async {
     final json = await _api.get('/api/v1/products/next-sku') as Map<String, dynamic>;
     return json['sku'] as String;

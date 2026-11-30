@@ -7,12 +7,13 @@ import { TPipe } from '../../../core/i18n/t-pipe';
 import { TranslationService } from '../../../core/i18n/translation-service';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ButtonComponent } from '../../../shared/ui/button/button';
+import { PasswordInputComponent } from '../../../shared/ui/password-input/password-input';
 
 /** Admin login using Signal Forms. */
 @Component({
   selector: 'app-login-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormField, ButtonComponent, TPipe],
+  imports: [FormField, ButtonComponent, PasswordInputComponent, TPipe],
   template: `
     <div class="mx-auto max-w-sm px-4 py-12">
       <h1 class="text-2xl font-bold text-fg">{{ 'admin.loginTitle' | t }}</h1>
@@ -34,12 +35,11 @@ import { ButtonComponent } from '../../../shared/ui/button/button';
           <label for="password" class="text-sm font-medium text-fg">
             {{ 'admin.password' | t }}
           </label>
-          <input
-            id="password"
-            type="password"
-            [formField]="loginForm.password"
+          <app-password-input
+            class="mt-1 block"
+            inputId="password"
             autocomplete="current-password"
-            class="mt-1 w-full rounded-md border border-muted bg-surface-2 px-3 py-2.5 text-sm text-fg focus-visible:border-primary-strong"
+            [formField]="loginForm.password"
           />
         </div>
 

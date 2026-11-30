@@ -28,6 +28,7 @@ public sealed class ProductService : IProductService
     private readonly IProductRepository _products;
     private readonly ICategoryRepository _categories;
     private readonly IOfferRepository _offers;
+    private readonly IEventRepository _events;
     private readonly IUnitOfWork _unitOfWork;
     private readonly PricingService _pricing;
     private readonly IClock _clock;
@@ -36,6 +37,7 @@ public sealed class ProductService : IProductService
         IProductRepository products,
         ICategoryRepository categories,
         IOfferRepository offers,
+        IEventRepository events,
         IUnitOfWork unitOfWork,
         PricingService pricing,
         IClock clock)
@@ -43,6 +45,7 @@ public sealed class ProductService : IProductService
         _products = products;
         _categories = categories;
         _offers = offers;
+        _events = events;
         _unitOfWork = unitOfWork;
         _pricing = pricing;
         _clock = clock;
@@ -64,6 +67,18 @@ public sealed class ProductService : IProductService
             offerProductIds = offer.ProductIds.ToList();
             offerCategoryIds = offer.CategoryIds.ToList();
         }
+        else if (query.EventId is Guid eventId)
+        {
+            // Event view: restrict to the products curated for one event (public: active only).
+            var catalogEvent = await _events.GetByIdAsync(eventId, ct);
+            if (catalogEvent is null || (!catalogEvent.IsActive && !query.IncludeInactive))
+            {
+                throw new NotFoundException($"Event '{eventId}' was not found.");
+            }
+
+            offerProductIds = catalogEvent.ProductIds.ToList();
+            offerCategoryIds = catalogEvent.CategoryIds.ToList();
+        }
         else if (query.OnlyOnOffer)
         {
             offerProductIds = activeOffers.SelectMany(o => o.ProductIds).Distinct().ToList();
@@ -74,10 +89,11 @@ public sealed class ProductService : IProductService
         var categoryNames = await CategoryNameLookupAsync(ct);
 
         var items = paged.Items
-            .Select(product => CatalogMapper.ToResponse(
+            .Select(product => ToResponse(
                 product,
                 categoryNames.GetValueOrDefault(product.CategoryId, string.Empty),
-                _pricing.CalculatePrice(product, activeOffers, now)))
+                activeOffers,
+                now))
             .ToList();
 
         var pageSize = query.NormalizedPageSize;
@@ -102,13 +118,13 @@ public sealed class ProductService : IProductService
 
     public async Task<ProductResponse> CreateAsync(CreateProductRequest request, CancellationToken ct = default)
     {
-        ProductRules.Validate(request.Name, request.Description, request.BasePrice, request.Images);
+        ProductRules.Validate(request.Name, request.Description, request.BasePrice, request.Images, request.Variants);
         await EnsureCategoryExistsAsync(request.CategoryId, ct);
 
         var sku = Product.NormalizeSku(request.Sku);
         if (await _products.SkuExistsAsync(sku, null, ct))
         {
-            throw new ConflictException($"A product with SKU '{sku}' already exists.");
+            throw new ConflictException($"A product with SKU '{sku}' already exists.", "product.sku_exists");
         }
 
         var product = new Product(
@@ -121,7 +137,8 @@ public sealed class ProductService : IProductService
             request.Images,
             CatalogMapper.ToDomainAttributes(request.Attributes),
             request.IsActive,
-            _clock.UtcNow);
+            _clock.UtcNow,
+            CatalogMapper.ToDomainVariants(request.Variants));
 
         await _products.AddAsync(product, ct);
         await _unitOfWork.SaveChangesAsync(ct);
@@ -134,13 +151,13 @@ public sealed class ProductService : IProductService
         var product = await _products.GetByIdAsync(id, ct)
             ?? throw new NotFoundException($"Product '{id}' was not found.");
 
-        ProductRules.Validate(request.Name, request.Description, request.BasePrice, request.Images);
+        ProductRules.Validate(request.Name, request.Description, request.BasePrice, request.Images, request.Variants);
         await EnsureCategoryExistsAsync(request.CategoryId, ct);
 
         var sku = Product.NormalizeSku(request.Sku);
         if (await _products.SkuExistsAsync(sku, id, ct))
         {
-            throw new ConflictException($"A product with SKU '{sku}' already exists.");
+            throw new ConflictException($"A product with SKU '{sku}' already exists.", "product.sku_exists");
         }
 
         product.Update(
@@ -151,7 +168,8 @@ public sealed class ProductService : IProductService
             Money.Of(request.BasePrice),
             request.Images ?? new List<string>(),
             CatalogMapper.ToDomainAttributes(request.Attributes),
-            request.IsActive);
+            request.IsActive,
+            CatalogMapper.ToDomainVariants(request.Variants));
 
         _products.Update(product);
         await _unitOfWork.SaveChangesAsync(ct);
@@ -173,9 +191,25 @@ public sealed class ProductService : IProductService
         var now = _clock.UtcNow;
         var activeOffers = await _offers.GetActiveAsync(now, ct);
         var category = await _categories.GetByIdAsync(product.CategoryId, ct);
-        var price = _pricing.CalculatePrice(product, activeOffers, now);
 
-        return CatalogMapper.ToResponse(product, category?.Name ?? string.Empty, price);
+        return ToResponse(product, category?.Name ?? string.Empty, activeOffers, now);
+    }
+
+    private ProductResponse ToResponse(
+        Product product,
+        string categoryName,
+        IReadOnlyCollection<Offer> activeOffers,
+        DateTimeOffset now)
+    {
+        var variants = product.Variants
+            .Select(v => new ProductVariantResponse(
+                v.Name,
+                CatalogMapper.ToPriceDto(_pricing.CalculatePrice(product, v.Price, activeOffers, now))))
+            .ToList();
+
+        // The headline price is the cheapest list price ("from"), as before for single-price products.
+        var headline = _pricing.CalculatePrice(product, product.BasePrice, activeOffers, now);
+        return CatalogMapper.ToResponse(product, categoryName, headline, variants);
     }
 
     private async Task EnsureCategoryExistsAsync(Guid categoryId, CancellationToken ct)

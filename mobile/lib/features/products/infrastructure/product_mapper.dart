@@ -30,6 +30,7 @@ ProductPage productPageFromDto(Map<String, dynamic> dto) => ProductPage(
           .toList(),
       page: dto['page'] as int,
       totalPages: dto['totalPages'] as int,
+      totalItems: (dto['totalItems'] as num?)?.toInt() ?? 0,
     );
 
 /// Domain draft -> request DTO.

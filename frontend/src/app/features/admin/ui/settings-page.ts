@@ -8,6 +8,9 @@ import { SettingsStore } from '../../../core/settings/settings-store';
 import { DEFAULT_THEME, resolveTheme } from '../../../core/theme/default-theme';
 import { ThemeService } from '../../../core/theme/theme-service';
 import { ButtonComponent } from '../../../shared/ui/button/button';
+import { ColorInputComponent } from '../../../shared/ui/color-input/color-input';
+import { HEX_COLOR } from '../../../shared/ui/color-input/color-presets';
+import { PasswordInputComponent } from '../../../shared/ui/password-input/password-input';
 import { AdminRepository } from '../infrastructure/admin-repository';
 import { BrandSettingsUpdate } from '../infrastructure/settings-admin';
 import { AdminNavComponent } from './admin-nav';
@@ -42,10 +45,26 @@ const THEME_FIELDS: string[] = [
   'ring',
 ];
 
+const PASSWORD_ERROR_KEYS: Record<string, TranslationKey> = {
+  'password.current_incorrect': 'admin.password.error.current_incorrect',
+  'password.same_as_current': 'admin.password.error.same_as_current',
+  'password.too_short': 'admin.password.error.too_short',
+  'password.too_long': 'admin.password.error.too_long',
+  'password.weak': 'admin.password.error.weak',
+};
+
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormField, ButtonComponent, AdminNavComponent, ImageInputComponent, TPipe],
+  imports: [
+    FormField,
+    ButtonComponent,
+    AdminNavComponent,
+    ImageInputComponent,
+    PasswordInputComponent,
+    ColorInputComponent,
+    TPipe,
+  ],
   template: `
     <div class="mx-auto max-w-3xl px-4 py-6">
       <app-admin-nav />
@@ -119,18 +138,15 @@ const THEME_FIELDS: string[] = [
         </div>
         <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           @for (field of themeFields; track field) {
-            <label class="flex items-center justify-between gap-3 rounded-md border border-muted/60 bg-surface-2 px-3 py-2">
+            <div class="flex items-center justify-between gap-3 rounded-md border border-muted/60 bg-surface-2 px-3 py-2">
               <span class="text-sm text-fg">{{ label(field) }}</span>
-              <span class="flex items-center gap-2">
-                <span class="text-xs text-fg-muted">{{ themeTokens()[field] }}</span>
-                <input
-                  type="color"
-                  class="h-8 w-10 cursor-pointer rounded border border-muted bg-transparent"
+              <div class="w-40">
+                <app-color-input
                   [value]="themeTokens()[field]"
-                  (input)="setToken(field, asValue($event))"
+                  (valueChange)="setToken(field, $event)"
                 />
-              </span>
-            </label>
+              </div>
+            </div>
           }
         </div>
       </section>
@@ -142,22 +158,20 @@ const THEME_FIELDS: string[] = [
         <div class="mt-4 space-y-4">
           <div>
             <label for="currentPassword" class="text-sm font-medium text-fg">{{ 'admin.password.current' | t }}</label>
-            <input
-              id="currentPassword"
-              type="password"
+            <app-password-input
+              class="mt-1 block"
+              inputId="currentPassword"
               autocomplete="current-password"
               [formField]="passwordForm.currentPassword"
-              [class]="inputClass"
             />
           </div>
           <div>
             <label for="newPassword" class="text-sm font-medium text-fg">{{ 'admin.password.new' | t }}</label>
-            <input
-              id="newPassword"
-              type="password"
+            <app-password-input
+              class="mt-1 block"
+              inputId="newPassword"
               autocomplete="new-password"
               [formField]="passwordForm.newPassword"
-              [class]="inputClass"
             />
             @if (passwordForm.newPassword().touched() && passwordForm.newPassword().invalid()) {
               <p class="mt-1 text-xs text-danger">{{ 'admin.password.weak' | t }}</p>
@@ -165,12 +179,11 @@ const THEME_FIELDS: string[] = [
           </div>
           <div>
             <label for="confirmPassword" class="text-sm font-medium text-fg">{{ 'admin.password.confirm' | t }}</label>
-            <input
-              id="confirmPassword"
-              type="password"
+            <app-password-input
+              class="mt-1 block"
+              inputId="confirmPassword"
               autocomplete="new-password"
               [formField]="passwordForm.confirmPassword"
-              [class]="inputClass"
             />
             @if (passwordForm.confirmPassword().touched() && passwordForm.confirmPassword().invalid()) {
               <p class="mt-1 text-xs text-danger">{{ 'admin.password.mismatch' | t }}</p>
@@ -279,7 +292,7 @@ export class SettingsPage implements OnInit {
         this.passwordError.set(
           error.status === 429
             ? this.translations.t('admin.password.tooMany')
-            : (error.detail ?? error.title),
+            : this.translations.t(PASSWORD_ERROR_KEYS[error.code ?? ''] ?? 'admin.password.error.generic'),
         );
       },
     });
@@ -312,6 +325,10 @@ export class SettingsPage implements OnInit {
   }
 
   setToken(tokenKey: string, value: string): void {
+    // Only complete hex colors are applied, so typing never breaks the live preview.
+    if (!HEX_COLOR.test(value)) {
+      return;
+    }
     this.themeTokens.update((tokens) => ({ ...tokens, [tokenKey]: value }));
     this.theme.apply(this.themeTokens()); // live preview across the app
   }

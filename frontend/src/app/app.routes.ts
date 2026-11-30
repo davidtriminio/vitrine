@@ -20,6 +20,16 @@ export const routes: Routes = [
       import('./features/offers/ui/promotion-page').then((m) => m.PromotionPage),
   },
   {
+    path: 'eventos',
+    title: 'title.events',
+    loadComponent: () => import('./features/events/ui/events-page').then((m) => m.EventsPage),
+  },
+  {
+    path: 'eventos/:slug',
+    loadComponent: () =>
+      import('./features/events/ui/event-detail-page').then((m) => m.EventDetailPage),
+  },
+  {
     path: 'admin/login',
     title: 'title.login',
     loadComponent: () => import('./features/admin/ui/login-page').then((m) => m.LoginPage),
@@ -72,6 +82,27 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () =>
       import('./features/admin/ui/offer-form-page').then((m) => m.OfferFormPage),
+  },
+  {
+    path: 'admin/eventos',
+    title: 'title.adminEvents',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/admin/ui/admin-events-page').then((m) => m.AdminEventsPage),
+  },
+  {
+    path: 'admin/eventos/nuevo',
+    title: 'title.newEvent',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/admin/ui/event-form-page').then((m) => m.EventFormPage),
+  },
+  {
+    path: 'admin/eventos/:id',
+    title: 'title.editEvent',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/admin/ui/event-form-page').then((m) => m.EventFormPage),
   },
   {
     path: 'admin/configuracion',

@@ -39,6 +39,17 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
             Detail = status >= StatusCodes.Status500InternalServerError ? "An unexpected error occurred." : exception.Message
         };
 
+        var code = exception switch
+        {
+            DomainException { Code: { } domainCode } => domainCode,
+            ConflictException { Code: { } conflictCode } => conflictCode,
+            _ => null
+        };
+        if (code is not null)
+        {
+            problemDetails.Extensions["code"] = code;
+        }
+
         httpContext.Response.StatusCode = status;
 
         if (exception is TooManyAttemptsException tooMany)

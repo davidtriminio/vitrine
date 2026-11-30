@@ -1,5 +1,6 @@
 using Vitrine.Domain.Branding;
 using Vitrine.Domain.Catalog;
+using Vitrine.Domain.Events;
 using Vitrine.Domain.Identity;
 using Vitrine.Domain.Offers;
 
@@ -26,7 +27,8 @@ public sealed record ProductQuery(
     bool OnlyOnOffer = false,
     bool IncludeInactive = false,
     Guid? OfferId = null,
-    ProductSort Sort = ProductSort.IdAsc)
+    ProductSort Sort = ProductSort.IdAsc,
+    Guid? EventId = null)
 {
     public const int MaxPageSize = 100;
 
@@ -53,6 +55,15 @@ public interface IProductRepository
         IReadOnlyCollection<Guid>? onOfferCategoryIds,
         CancellationToken ct = default);
 
+    /// <summary>Active (visible) products that are one of the given ids or belong to one of the given categories.</summary>
+    Task<int> CountActiveAsync(
+        IReadOnlyCollection<Guid> productIds,
+        IReadOnlyCollection<Guid> categoryIds,
+        CancellationToken ct = default);
+
+    /// <summary>How many of the given ids exist as products (active or not).</summary>
+    Task<int> CountExistingAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
+
     Task<bool> SkuExistsAsync(string sku, Guid? excludeId = null, CancellationToken ct = default);
 
     /// <summary>Highest existing numeric SKU value (0 when there are no products).</summary>
@@ -65,6 +76,25 @@ public interface IProductRepository
     void Remove(Product product);
 }
 
+public interface IEventRepository
+{
+    Task<IReadOnlyList<CatalogEvent>> GetAllAsync(CancellationToken ct = default);
+
+    Task<IReadOnlyList<CatalogEvent>> GetActiveAsync(CancellationToken ct = default);
+
+    Task<CatalogEvent?> GetByIdAsync(Guid id, CancellationToken ct = default);
+
+    Task<CatalogEvent?> GetBySlugAsync(string slug, CancellationToken ct = default);
+
+    Task<bool> SlugExistsAsync(string slug, Guid? excludeId = null, CancellationToken ct = default);
+
+    Task AddAsync(CatalogEvent catalogEvent, CancellationToken ct = default);
+
+    void Update(CatalogEvent catalogEvent);
+
+    void Remove(CatalogEvent catalogEvent);
+}
+
 public interface ICategoryRepository
 {
     Task<IReadOnlyList<Category>> GetAllAsync(CancellationToken ct = default);
@@ -74,6 +104,9 @@ public interface ICategoryRepository
     Task<bool> SlugExistsAsync(string slug, Guid? excludeId = null, CancellationToken ct = default);
 
     Task<bool> HasProductsAsync(Guid categoryId, CancellationToken ct = default);
+
+    /// <summary>Number of active (visible in the catalog) products per category id; empty categories are absent.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> GetActiveProductCountsAsync(CancellationToken ct = default);
 
     Task AddAsync(Category category, CancellationToken ct = default);
 
