@@ -58,10 +58,29 @@ public sealed class ShareController : ControllerBase
         return Content(html, "text/html; charset=utf-8");
     }
 
-    private string FrontendBaseUrl() =>
-        _configuration["Frontend:BaseUrl"]
-        ?? _configuration.GetSection("Cors:Origins").Get<string[]>()?.FirstOrDefault()
-        ?? "http://localhost:4200";
+    /// <summary>
+    /// Where humans are sent from a share link. Uses <c>Frontend:BaseUrl</c> when set;
+    /// otherwise the first non-local CORS origin (the deployed storefront), so a deployment
+    /// that forgot the setting never redirects customers to localhost. Local development
+    /// sets <c>Frontend:BaseUrl</c> in appsettings.Development.json.
+    /// </summary>
+    private string FrontendBaseUrl()
+    {
+        var configured = _configuration["Frontend:BaseUrl"];
+        if (!string.IsNullOrWhiteSpace(configured))
+        {
+            return configured;
+        }
+
+        var origins = _configuration.GetSection("Cors:Origins").Get<string[]>() ?? Array.Empty<string>();
+        return origins.FirstOrDefault(origin => !IsLocalOrigin(origin))
+            ?? origins.FirstOrDefault()
+            ?? "http://localhost:4200";
+    }
+
+    private static bool IsLocalOrigin(string origin) =>
+        Uri.TryCreate(origin, UriKind.Absolute, out var uri) &&
+        (uri.IsLoopback || uri.Host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Resolves storage-relative paths (e.g. /uploads/x.jpg) against this host.</summary>
     private string? ToAbsolute(string? url)
