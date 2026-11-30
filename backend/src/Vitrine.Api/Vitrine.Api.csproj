@@ -15,6 +15,12 @@
     </PackageReference>
   </ItemGroup>
 
+  <!-- Images uploaded while developing locally must never ship with a release: each server keeps
+       its own uploads (Storage:UploadsPath). -->
+  <ItemGroup>
+    <Content Update="wwwroot\uploads\**" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Vitrine.Application\Vitrine.Application.csproj" />
     <ProjectReference Include="..\Vitrine.Infrastructure\Vitrine.Infrastructure.csproj" />
