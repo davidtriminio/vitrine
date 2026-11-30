@@ -11,9 +11,10 @@
     <app-root></app-root>
   </body>
   <script>
-    // Local development talks to the local API; any other host uses the deployed API.
+    // Local development talks to the local API (override with localStorage.vitrineApi to point
+    // at another one, e.g. a second instance); any other host uses the deployed API.
     window.__VITRINE_API__ = ['localhost', '127.0.0.1'].includes(location.hostname)
-      ? 'http://localhost:5044'
+      ? localStorage.getItem('vitrineApi') || 'http://localhost:5044'
       : 'https://vitrine-api.davidtriminio.dev';
   </script>
 </html>

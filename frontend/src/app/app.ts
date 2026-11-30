@@ -4,6 +4,7 @@ import { TPipe } from './core/i18n/t-pipe';
 import { TranslationService } from './core/i18n/translation-service';
 import { SettingsStore } from './core/settings/settings-store';
 import { FaviconService } from './core/title/favicon-service';
+import { EventsStore } from './features/events/application/events-store';
 
 /** Bundled default brand mark, used until the brand configures its own logo. */
 const DEFAULT_LOGO_MARK = '/brand/logo-mark.png';
@@ -28,6 +29,15 @@ const DEFAULT_LOGO_FULL = '/brand/logo.png';
             >
               {{ 'nav.catalog' | t }}
             </a>
+            @if (events.events().length > 0) {
+              <a
+                routerLink="/eventos"
+                routerLinkActive="underline underline-offset-8"
+                class="hover:underline hover:underline-offset-8"
+              >
+                {{ 'nav.events' | t }}
+              </a>
+            }
           </nav>
           <span class="sm:hidden"></span>
 
@@ -64,9 +74,13 @@ const DEFAULT_LOGO_FULL = '/brand/logo.png';
   `,
 })
 export class App {
+  protected readonly events = inject(EventsStore);
+
   constructor() {
     // Instantiated for its side effect: keeps the tab icon in sync with the brand logo.
     inject(FaviconService);
+    // Drives whether the header shows the "Eventos" link.
+    this.events.load();
   }
 
   protected readonly settings = inject(SettingsStore);
