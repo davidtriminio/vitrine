@@ -31,6 +31,9 @@ public sealed class CatalogEvent
 
     public bool IsActive { get; private set; }
 
+    /// <summary>Optional: also feature this event (cover + a few products) on the storefront home page.</summary>
+    public bool ShowOnHome { get; private set; }
+
     /// <summary>Categories shown as a whole for this event.</summary>
     public IReadOnlyList<Guid> CategoryIds => _categoryIds;
 
@@ -57,13 +60,14 @@ public sealed class CatalogEvent
         string? coverImageUrl,
         bool isActive,
         IEnumerable<Guid> productIds,
-        IEnumerable<Guid>? categoryIds = null)
+        IEnumerable<Guid>? categoryIds = null,
+        bool showOnHome = false)
     {
         Id = id == Guid.Empty ? Guid.NewGuid() : id;
         Name = string.Empty;
         Slug = string.Empty;
         Description = string.Empty;
-        Apply(name, slug, description, coverImageUrl, isActive, productIds, categoryIds);
+        Apply(name, slug, description, coverImageUrl, isActive, productIds, categoryIds, showOnHome);
     }
 
     public void Update(
@@ -73,8 +77,9 @@ public sealed class CatalogEvent
         string? coverImageUrl,
         bool isActive,
         IEnumerable<Guid> productIds,
-        IEnumerable<Guid>? categoryIds = null) =>
-        Apply(name, slug, description, coverImageUrl, isActive, productIds, categoryIds);
+        IEnumerable<Guid>? categoryIds = null,
+        bool showOnHome = false) =>
+        Apply(name, slug, description, coverImageUrl, isActive, productIds, categoryIds, showOnHome);
 
     /// <summary>Normalizes free text into a URL-safe slug (lowercase, hyphen-separated).</summary>
     public static string NormalizeSlug(string slug) => (slug ?? string.Empty).Trim().ToLowerInvariant();
@@ -86,7 +91,8 @@ public sealed class CatalogEvent
         string? coverImageUrl,
         bool isActive,
         IEnumerable<Guid> productIds,
-        IEnumerable<Guid>? categoryIds)
+        IEnumerable<Guid>? categoryIds,
+        bool showOnHome)
     {
         var trimmedName = (name ?? string.Empty).Trim();
         if (trimmedName.Length == 0 || trimmedName.Length > NameMaxLength)
@@ -123,6 +129,7 @@ public sealed class CatalogEvent
         Description = trimmedDescription;
         CoverImageUrl = string.IsNullOrWhiteSpace(coverImageUrl) ? null : coverImageUrl.Trim();
         IsActive = isActive;
+        ShowOnHome = showOnHome;
         _categoryIds.Clear();
         _categoryIds.AddRange(categories);
         _productIds.Clear();

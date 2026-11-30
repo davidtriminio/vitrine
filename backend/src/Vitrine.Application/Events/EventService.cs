@@ -100,7 +100,8 @@ public sealed class EventService : IEventService
             request.CoverImageUrl,
             request.IsActive,
             request.ProductIds ?? Array.Empty<Guid>(),
-            request.CategoryIds ?? Array.Empty<Guid>());
+            request.CategoryIds ?? Array.Empty<Guid>(),
+            request.ShowOnHome);
 
         if (await _events.SlugExistsAsync(catalogEvent.Slug, null, ct))
         {
@@ -127,7 +128,8 @@ public sealed class EventService : IEventService
             request.CoverImageUrl,
             request.IsActive,
             request.ProductIds ?? Array.Empty<Guid>(),
-            request.CategoryIds ?? Array.Empty<Guid>());
+            request.CategoryIds ?? Array.Empty<Guid>(),
+            request.ShowOnHome);
 
         if (await _events.SlugExistsAsync(catalogEvent.Slug, id, ct))
         {
@@ -182,6 +184,7 @@ public sealed class EventService : IEventService
             catalogEvent.Description,
             catalogEvent.CoverImageUrl,
             catalogEvent.IsActive,
+            catalogEvent.ShowOnHome,
             catalogEvent.CategoryIds.ToList(),
             catalogEvent.ProductIds.ToList(),
             count);
@@ -194,5 +197,6 @@ public sealed class EventService : IEventService
             catalogEvent.Slug,
             catalogEvent.Description,
             catalogEvent.CoverImageUrl,
+            catalogEvent.ShowOnHome,
             productCount);
 }

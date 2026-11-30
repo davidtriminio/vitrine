@@ -8,6 +8,7 @@ public sealed record EventResponse(
     string Description,
     string? CoverImageUrl,
     bool IsActive,
+    bool ShowOnHome,
     IReadOnlyList<Guid> CategoryIds,
     IReadOnlyList<Guid> ProductIds,
     int ProductCount);
@@ -19,6 +20,7 @@ public sealed record EventSummaryResponse(
     string Slug,
     string Description,
     string? CoverImageUrl,
+    bool ShowOnHome,
     int ProductCount);
 
 public sealed record CreateEventRequest(
@@ -28,7 +30,8 @@ public sealed record CreateEventRequest(
     string? CoverImageUrl,
     bool IsActive,
     IReadOnlyList<Guid>? ProductIds,
-    IReadOnlyList<Guid>? CategoryIds = null);
+    IReadOnlyList<Guid>? CategoryIds = null,
+    bool ShowOnHome = false);
 
 public sealed record UpdateEventRequest(
     string Name,
@@ -37,4 +40,5 @@ public sealed record UpdateEventRequest(
     string? CoverImageUrl,
     bool IsActive,
     IReadOnlyList<Guid>? ProductIds,
-    IReadOnlyList<Guid>? CategoryIds = null);
+    IReadOnlyList<Guid>? CategoryIds = null,
+    bool ShowOnHome = false);

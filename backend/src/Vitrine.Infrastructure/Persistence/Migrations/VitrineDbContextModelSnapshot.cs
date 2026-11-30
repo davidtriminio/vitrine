@@ -186,6 +186,9 @@ namespace Vitrine.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("ProductIds");
 
+                    b.Property<bool>("ShowOnHome")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(140)
