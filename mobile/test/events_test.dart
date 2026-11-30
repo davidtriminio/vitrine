@@ -16,6 +16,7 @@ void main() {
       'description': null,
       'coverImageUrl': null,
       'isActive': true,
+      'showOnHome': true,
       'categoryIds': ['c1'],
       'productIds': ['p1', 'p2'],
       'productCount': 3,
@@ -24,6 +25,7 @@ void main() {
     expect(event.description, '');
     expect(event.categoryIds, ['c1']);
     expect(event.productCount, 3);
+    expect(event.showOnHome, isTrue);
 
     final dto = eventDraftToDto(EventDraft(
       name: event.name,
@@ -31,9 +33,11 @@ void main() {
       description: event.description,
       coverImageUrl: event.coverImageUrl,
       isActive: event.isActive,
+      showOnHome: event.showOnHome,
       categoryIds: event.categoryIds,
       productIds: event.productIds,
     ));
+    expect(dto['showOnHome'], true);
     expect(dto['categoryIds'], ['c1']);
     expect(dto['productIds'], ['p1', 'p2']);
     expect(dto['slug'], 'graduaciones');

@@ -61,6 +61,8 @@ const Map<String, String> es = {
   'events.cover': 'Imagen de portada',
   'events.removeCover': 'Quitar portada',
   'events.isActive': 'Evento visible en la tienda',
+  'events.showOnHome': 'Mostrar en la página principal',
+  'events.showOnHomeHint': 'Opcional. Destaca el evento con su portada y algunos productos en el inicio de la tienda.',
   'events.target': 'Qué muestra este evento',
   'events.categories': 'Categorías completas',
   'events.products': 'Productos',
