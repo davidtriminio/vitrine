@@ -13,6 +13,47 @@ namespace Vitrine.Infrastructure.Persistence;
 
 internal sealed record VariantRow(string? Name, decimal Price);
 
+internal sealed record ImageRow(string Url, string? Label)
+{
+    /// <summary>Reads the Images column in either the legacy (string[]) or current ({url,label}[]) shape.</summary>
+    public static List<ProductImage> ParseColumn(string json, JsonSerializerOptions options)
+    {
+        var result = new List<ProductImage>();
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return result;
+        }
+
+        using var document = JsonDocument.Parse(json);
+        if (document.RootElement.ValueKind != JsonValueKind.Array)
+        {
+            return result;
+        }
+
+        foreach (var element in document.RootElement.EnumerateArray())
+        {
+            if (element.ValueKind == JsonValueKind.String)
+            {
+                var url = element.GetString();
+                if (!string.IsNullOrWhiteSpace(url))
+                {
+                    result.Add(new ProductImage(url));
+                }
+            }
+            else if (element.ValueKind == JsonValueKind.Object)
+            {
+                var row = element.Deserialize<ImageRow>(options);
+                if (row is not null && !string.IsNullOrWhiteSpace(row.Url))
+                {
+                    result.Add(new ProductImage(row.Url, row.Label));
+                }
+            }
+        }
+
+        return result;
+    }
+}
+
 public sealed class VitrineDbContext : DbContext
 {
     public VitrineDbContext(DbContextOptions<VitrineDbContext> options) : base(options)
@@ -49,10 +90,13 @@ public sealed class VitrineDbContext : DbContext
         });
 
         // ---- Product ----
-        var imagesConverter = new ValueConverter<IReadOnlyList<string>, string>(
-            v => JsonSerializer.Serialize(v, jsonOptions),
-            v => JsonSerializer.Deserialize<List<string>>(v, jsonOptions) ?? new List<string>());
-        var imagesComparer = new ValueComparer<IReadOnlyList<string>>(
+        // Stored as JSON rows [{url,label}]; rows written before styles existed are plain
+        // string arrays ["url"], which still load (as unlabeled photos) — no data migration.
+        var imagesConverter = new ValueConverter<IReadOnlyList<ProductImage>, string>(
+            v => JsonSerializer.Serialize(
+                v.Select(x => new ImageRow(x.Url, x.Label)).ToList(), jsonOptions),
+            v => ImageRow.ParseColumn(v, jsonOptions));
+        var imagesComparer = new ValueComparer<IReadOnlyList<ProductImage>>(
             (a, b) => a!.SequenceEqual(b!),
             v => v.Aggregate(0, (hash, item) => HashCode.Combine(hash, item.GetHashCode())),
             v => v.ToList());

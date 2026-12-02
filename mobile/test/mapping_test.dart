@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vitrine_admin/features/offers/domain/offer.dart';
 import 'package:vitrine_admin/features/offers/infrastructure/offer_repository.dart';
+import 'package:vitrine_admin/features/products/domain/product.dart';
 import 'package:vitrine_admin/features/products/infrastructure/product_mapper.dart';
 
 void main() {
@@ -12,7 +13,10 @@ void main() {
       'description': null,
       'categoryId': 'c1',
       'categoryName': 'Flores',
-      'images': ['http://x/a.jpg'],
+      'images': [
+        {'url': 'http://x/a.jpg', 'label': 'Rosas rojas'},
+        {'url': 'http://x/b.jpg', 'label': null},
+      ],
       'attributes': [
         {'key': 'color', 'value': 'rojo'}
       ],
@@ -30,7 +34,25 @@ void main() {
     expect(product.finalPrice, 80.5);
     expect(product.hasDiscount, isTrue);
     expect(product.firstImage, 'http://x/a.jpg');
+    expect(product.images.map((i) => i.label), ['Rosas rojas', null]);
     expect(product.attributes.single.key, 'color');
+  });
+
+  test('draft serializes images as url + label objects', () {
+    final dto = productDraftToDto(const ProductDraft(
+      name: 'Ramo',
+      sku: '001',
+      description: '',
+      categoryId: 'c1',
+      basePrice: 100,
+      images: [ProductImage(url: '/uploads/a.jpg', label: 'Rosas rojas')],
+      attributes: [],
+      isActive: true,
+    ));
+
+    expect(dto['images'], [
+      {'url': '/uploads/a.jpg', 'label': 'Rosas rojas'}
+    ]);
   });
 
   test('offer DTO round trip keeps discount kind and presentation fields', () {

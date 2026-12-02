@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, OnInit } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { FormField, form } from '@angular/forms/signals';
@@ -56,8 +55,37 @@ import { WhatsappService } from '../application/whatsapp-service';
         </div>
       } @else if (product(); as p) {
         <div class="mt-6 grid gap-8 md:grid-cols-2">
-          <div class="aspect-[4/5] w-full overflow-hidden rounded-lg bg-surface-2">
-            <app-safe-image [src]="p.images[0]" [alt]="p.name" [eager]="true" />
+          <div>
+            <div class="aspect-[4/5] w-full overflow-hidden rounded-lg bg-surface-2">
+              <app-safe-image [src]="selectedImage()?.url" [alt]="p.name" [eager]="true" />
+            </div>
+
+            @if (p.images.length > 1) {
+              <!-- Photos double as styles: the chosen one swaps the image and rides in the share link. -->
+              <div class="mt-3" role="radiogroup" [attr.aria-label]="'product.chooseStyle' | t">
+                <div class="flex flex-wrap gap-2">
+                  @for (image of p.images; track $index; let i = $index) {
+                    <button
+                      type="button"
+                      role="radio"
+                      [attr.aria-checked]="i === styleIndex()"
+                      [attr.aria-label]="image.label ?? p.name"
+                      [attr.title]="image.label"
+                      (click)="chooseStyle(i)"
+                      class="h-16 w-16 overflow-hidden rounded-md border-2 bg-surface-2 transition-colors"
+                      [class]="i === styleIndex() ? 'border-accent' : 'border-muted hover:border-fg-muted'"
+                    >
+                      <app-safe-image [src]="image.url" [alt]="image.label ?? ''" [compact]="true" />
+                    </button>
+                  }
+                </div>
+                @if (selectedImage()?.label; as styleName) {
+                  <p class="mt-2 text-sm text-fg-muted">
+                    {{ 'product.style' | t }}: <span class="font-medium text-fg">{{ styleName }}</span>
+                  </p>
+                }
+              </div>
+            }
           </div>
 
           <div>
@@ -237,12 +265,13 @@ export class ProductDetailPage implements OnInit {
   private readonly settings = inject(SettingsStore);
   private readonly whatsapp = inject(WhatsappService);
   private readonly apiBaseUrl = inject(API_BASE_URL);
-  private readonly document = inject(DOCUMENT);
   private readonly meta = inject(Meta);
   private readonly title = inject(Title);
   private readonly translations = inject(TranslationService);
 
   readonly id = input.required<string>();
+  /** Optional `?style=N` query param (0-based photo index) from a shared link. */
+  readonly style = input<string>();
 
   protected readonly product = signal<Product | null>(null);
   protected readonly loading = signal<boolean>(true);
@@ -250,10 +279,22 @@ export class ProductDetailPage implements OnInit {
   protected readonly copied = signal<boolean>(false);
   protected readonly selectedIndex = signal(0);
 
-  /** Public storefront page of this product, sent in the WhatsApp message. */
-  private readonly storefrontUrl = computed(
-    () => `${this.document.location.origin}/producto/${this.id()}`,
+  private readonly chosenStyle = signal<number | null>(null);
+
+  /** Index of the shown photo/style: the buyer's pick, else the shared link's, else the cover. */
+  protected readonly styleIndex = computed(() => {
+    const count = this.product()?.images.length ?? 0;
+    const fromLink = Number.parseInt(this.style() ?? '', 10);
+    const wanted = this.chosenStyle() ?? (Number.isNaN(fromLink) ? 0 : fromLink);
+    return count === 0 ? 0 : Math.min(Math.max(wanted, 0), count - 1);
+  });
+  protected readonly selectedImage = computed(
+    () => this.product()?.images[this.styleIndex()] ?? null,
   );
+
+  protected chooseStyle(index: number): void {
+    this.chosenStyle.set(index);
+  }
 
   /** "Otro precio": the buyer proposes an amount different from the listed options. */
   protected readonly customMode = signal(false);
@@ -281,9 +322,10 @@ export class ProductDetailPage implements OnInit {
    * other scrapers (which don't run JS) build a preview with the product image. Humans
    * hitting it are redirected to this SPA page.
    */
-  protected readonly shareUrl = computed(
-    () => `${this.apiBaseUrl}/share/products/${this.id()}`,
-  );
+  protected readonly shareUrl = computed(() => {
+    const base = `${this.apiBaseUrl}/share/products/${this.id()}`;
+    return this.styleIndex() > 0 ? `${base}?style=${this.styleIndex()}` : base;
+  });
 
   private readonly messageModel = signal({ message: '' });
   protected readonly contactForm = form(this.messageModel);
@@ -302,7 +344,8 @@ export class ProductDetailPage implements OnInit {
       this.messageModel().message,
       currentProduct.variants.length > 1 ? this.selectedVariant() : null,
       this.customMode() ? this.customAmount() : null,
-      this.storefrontUrl(),
+      this.shareUrl(),
+      this.selectedImage(),
     );
   });
 
@@ -359,7 +402,7 @@ export class ProductDetailPage implements OnInit {
     const brandName = this.settings.brand()?.brandName ?? this.translations.t('app.brandFallback');
     const description =
       product.description?.trim() || `${product.name} — ${brandName}`;
-    const image = product.images[0] ?? '';
+    const image = product.images[this.styleIndex()]?.url ?? '';
 
     this.title.setTitle(`${brandName} — ${product.name}`);
     this.meta.updateTag({ name: 'description', content: description });

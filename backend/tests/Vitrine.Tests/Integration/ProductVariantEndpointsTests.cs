@@ -33,13 +33,13 @@ public sealed class ProductVariantEndpointsTests : IClassFixture<VitrineApiFacto
         var sku = Random.Shared.Next(100_000, 999_999).ToString();
 
         var created = await client.PostAsJsonAsync("/api/v1/products", new CreateProductRequest(
-            "Bouquet", sku, "A long enough description", categoryId, 500m, new[] { "https://example.com/a.jpg" }, null, true,
+            "Bouquet", sku, "A long enough description", categoryId, 500m, new[] { new ProductImageDto("https://example.com/a.jpg") }, null, true,
             new[] { new ProductVariantDto(null, 500m) }));
         created.StatusCode.Should().Be(HttpStatusCode.Created);
         var product = await created.Content.ReadFromJsonAsync<ProductResponse>();
 
         var update = await client.PutAsJsonAsync($"/api/v1/products/{product!.Id}", new UpdateProductRequest(
-            "Bouquet", sku, "A long enough description", categoryId, 600m, new[] { "https://example.com/a.jpg" }, null, true,
+            "Bouquet", sku, "A long enough description", categoryId, 600m, new[] { new ProductImageDto("https://example.com/a.jpg") }, null, true,
             new[] { new ProductVariantDto("Small", 600m), new ProductVariantDto("Large", 900m) }));
         update.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -48,7 +48,7 @@ public sealed class ProductVariantEndpointsTests : IClassFixture<VitrineApiFacto
             .Should().BeEquivalentTo(new[] { ("Small", 600m), ("Large", 900m) });
 
         var single = await client.PutAsJsonAsync($"/api/v1/products/{product.Id}", new UpdateProductRequest(
-            "Bouquet", sku, "A long enough description", categoryId, 750m, new[] { "https://example.com/a.jpg" }, null, true,
+            "Bouquet", sku, "A long enough description", categoryId, 750m, new[] { new ProductImageDto("https://example.com/a.jpg") }, null, true,
             new[] { new ProductVariantDto(null, 750m) }));
         single.StatusCode.Should().Be(HttpStatusCode.OK);
         var again = await client.GetFromJsonAsync<ProductResponse>($"/api/v1/products/{product.Id}");
