@@ -391,7 +391,7 @@ export class OfferFormPage implements OnInit {
         next: (p) =>
           this.knownProducts.update((known) => ({
             ...known,
-            [id]: { id, name: p.name, image: p.images[0] ?? null },
+            [id]: { id, name: p.name, image: p.images[0]?.url ?? null },
           })),
         error: () => undefined,
       });
@@ -404,7 +404,7 @@ export class OfferFormPage implements OnInit {
       .getProducts(this.productPage(), this.productSearch(), PRODUCT_PICK_PAGE_SIZE)
       .subscribe({
         next: (paged) => {
-          const picks = paged.items.map((p) => ({ id: p.id, name: p.name, image: p.images[0] ?? null }));
+          const picks = paged.items.map((p) => ({ id: p.id, name: p.name, image: p.images[0]?.url ?? null }));
           this.products.set(picks);
           if (this.productPage() === 1 && !this.productSearch().trim()) {
             this.firstPageProducts.set(picks);

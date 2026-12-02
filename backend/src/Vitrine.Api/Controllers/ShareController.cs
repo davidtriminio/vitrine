@@ -34,21 +34,30 @@ public sealed class ShareController : ControllerBase
     /// <summary>Open Graph landing page for a single product ("ramo").</summary>
     [HttpGet("products/{id:guid}")]
     [AllowAnonymous]
-    public async Task<ContentResult> Product(Guid id, CancellationToken ct)
+    public async Task<ContentResult> Product(Guid id, [FromQuery] int? style, CancellationToken ct)
     {
         var product = await _products.GetByIdAsync(id, ct);
         var brand = await _settings.GetAsync(ct);
 
-        var storefrontUrl = $"{FrontendBaseUrl().TrimEnd('/')}/producto/{product.Id}";
-        var shareUrl = $"{Request.Scheme}://{Request.Host}/share/products/{product.Id}";
-        var imageUrl = ToAbsolute(product.Images.Count > 0 ? product.Images[0] : brand.LogoUrl);
+        // "style" is the 0-based index of a photo; out-of-range values fall back to the cover.
+        var chosen = style is >= 0 && style < product.Images.Count ? product.Images[style.Value] : null;
+        var styleQuery = chosen is null ? string.Empty : $"?style={style}";
+
+        var storefrontUrl = $"{FrontendBaseUrl().TrimEnd('/')}/producto/{product.Id}{styleQuery}";
+        var shareUrl = $"{Request.Scheme}://{Request.Host}/share/products/{product.Id}{styleQuery}";
+        var cover = chosen ?? (product.Images.Count > 0 ? product.Images[0] : null);
+        var imageUrl = ToAbsolute(cover?.Url ?? brand.LogoUrl);
 
         var description = string.IsNullOrWhiteSpace(product.Description)
             ? $"{product.Name} — {brand.BrandName}"
             : product.Description;
 
+        var title = string.IsNullOrWhiteSpace(chosen?.Label)
+            ? product.Name
+            : $"{product.Name} — {chosen.Label}";
+
         var html = BuildHtml(
-            title: product.Name,
+            title: title,
             description: description,
             imageUrl: imageUrl,
             siteName: brand.BrandName,

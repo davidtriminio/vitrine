@@ -43,7 +43,7 @@ public static class CatalogMapper
             product.Description,
             product.CategoryId,
             categoryName,
-            product.Images.ToList(),
+            product.Images.Select(i => new ProductImageDto(i.Url, i.Label)).ToList(),
             product.Attributes.Select(a => new ProductAttributeDto(a.Key, a.Value)).ToList(),
             priceDto,
             product.IsActive,
@@ -52,6 +52,11 @@ public static class CatalogMapper
 
     public static IEnumerable<ProductVariant>? ToDomainVariants(IReadOnlyList<ProductVariantDto>? variants) =>
         variants?.Select(v => new ProductVariant(v.Name, Money.Of(v.Price)));
+
+    public static IEnumerable<ProductImage> ToDomainImages(IReadOnlyList<ProductImageDto>? images) =>
+        (images ?? new List<ProductImageDto>())
+            .Where(i => !string.IsNullOrWhiteSpace(i.Url))
+            .Select(i => new ProductImage(i.Url, i.Label));
 
     public static CategoryResponse ToResponse(Category category) =>
         new(category.Id, category.Name, category.Slug);

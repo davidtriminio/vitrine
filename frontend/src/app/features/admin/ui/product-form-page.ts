@@ -28,17 +28,23 @@ interface VariantFormModel {
   price: number | null;
 }
 
+interface ImageFormModel {
+  url: string;
+  label: string;
+}
+
 interface ProductFormModel {
   name: string;
   sku: string;
   description: string;
   categoryId: string;
   variants: VariantFormModel[];
-  imageUrl: string;
+  images: ImageFormModel[];
   isActive: boolean;
 }
 
 const MAX_VARIANTS = 12;
+const MAX_IMAGES = 10;
 
 const EMPTY_MODEL: ProductFormModel = {
   name: '',
@@ -46,7 +52,7 @@ const EMPTY_MODEL: ProductFormModel = {
   description: '',
   categoryId: '',
   variants: [{ name: '', price: null }],
-  imageUrl: '',
+  images: [{ url: '', label: '' }],
   isActive: true,
 };
 
@@ -189,14 +195,70 @@ const EMPTY_MODEL: ProductFormModel = {
           }
         </div>
 
-        <app-image-input
-          [label]="('admin.image' | t) + ' *'"
-          [value]="productForm.imageUrl().value()"
-          (valueChange)="setImage($event)"
-        />
-        @if (!productForm.imageUrl().value().trim()) {
-          <p class="mt-1 text-xs text-fg-muted">{{ 'admin.field.imageRequired' | t }}</p>
-        }
+        <fieldset class="rounded-lg border border-muted p-4">
+          <legend class="px-1 text-sm font-medium text-fg">{{ 'admin.images' | t }} *</legend>
+          <p class="text-xs text-fg-muted">{{ 'admin.imagesHint' | t }}</p>
+
+          <div class="mt-3 space-y-4">
+            @for (image of model().images; track $index; let i = $index) {
+              <div class="rounded-md border border-muted p-3">
+                <app-image-input [value]="image.url" (valueChange)="setImageUrl(i, $event)" />
+                <label class="mt-2 block text-xs text-fg-muted" [for]="'image-label-' + i">
+                  {{ 'admin.imageLabel' | t }}
+                </label>
+                <input
+                  [id]="'image-label-' + i"
+                  maxlength="40"
+                  [value]="image.label"
+                  (input)="setImageLabel(i, $any($event.target).value)"
+                  [placeholder]="'admin.imageLabelPlaceholder' | t"
+                  [class]="inputClass"
+                />
+                <div class="mt-2 flex gap-2 text-xs">
+                  <button
+                    type="button"
+                    [disabled]="i === 0"
+                    (click)="moveImage(i, -1)"
+                    class="rounded-md border border-muted px-2 py-1 text-fg-muted hover:text-fg disabled:opacity-40"
+                  >
+                    {{ 'admin.imageMoveUp' | t }}
+                  </button>
+                  <button
+                    type="button"
+                    [disabled]="i === model().images.length - 1"
+                    (click)="moveImage(i, 1)"
+                    class="rounded-md border border-muted px-2 py-1 text-fg-muted hover:text-fg disabled:opacity-40"
+                  >
+                    {{ 'admin.imageMoveDown' | t }}
+                  </button>
+                  @if (model().images.length > 1) {
+                    <button
+                      type="button"
+                      (click)="removeImage(i)"
+                      class="rounded-md border border-muted px-2 py-1 text-fg-muted hover:text-danger"
+                    >
+                      {{ 'admin.removeVariant' | t }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          @if (imagesError(); as message) {
+            <p class="mt-2 text-xs text-danger">{{ message }}</p>
+          }
+
+          @if (model().images.length < maxImages) {
+            <button
+              type="button"
+              (click)="addImage()"
+              class="mt-3 rounded-md border border-muted px-3 py-2 text-sm text-fg hover:bg-surface-2"
+            >
+              + {{ 'admin.addImage' | t }}
+            </button>
+          }
+        </fieldset>
 
         <app-checkbox [switch]="true" [formField]="productForm.isActive">
           {{ 'admin.active' | t }}
@@ -209,7 +271,7 @@ const EMPTY_MODEL: ProductFormModel = {
         <div class="flex gap-2">
           <app-button
             [loading]="submitting()"
-            [disabled]="productForm().invalid() || !!variantsError()"
+            [disabled]="productForm().invalid() || !!variantsError() || !!imagesError()"
             (click)="submit()"
           >
             {{ 'admin.save' | t }}
@@ -239,7 +301,7 @@ export class ProductFormPage implements OnInit {
   protected readonly inputClass =
     'mt-1 w-full rounded-md border border-muted bg-surface-2 px-3 py-2.5 text-sm text-fg focus-visible:border-primary-strong';
 
-  private readonly model = signal<ProductFormModel>({ ...EMPTY_MODEL });
+  protected readonly model = signal<ProductFormModel>({ ...EMPTY_MODEL });
   // Preserved from the loaded product so editing basic fields does not wipe them.
   private existingAttributes: ProductAttribute[] = [];
 
@@ -258,7 +320,6 @@ export class ProductFormPage implements OnInit {
     required(path.description, { message: 'admin.field.required' });
     minLength(path.description, 10, { message: 'admin.field.descriptionMin' });
     maxLength(path.description, 2000, { message: 'admin.field.descriptionMax' });
-    required(path.imageUrl, { message: 'admin.field.imageRequired' });
   });
 
   protected readonly categoryOptions = computed<SelectOption[]>(() =>
@@ -266,6 +327,21 @@ export class ProductFormPage implements OnInit {
   );
 
   protected readonly maxVariants = MAX_VARIANTS;
+  protected readonly maxImages = MAX_IMAGES;
+
+  /** At least one photo, and style names unique (case-insensitive). Null when valid. */
+  protected readonly imagesError = computed<string | null>(() => {
+    const images = this.model().images;
+    if (!images.some((image) => image.url.trim())) {
+      return this.translations.t('admin.field.imageRequired');
+    }
+    const labels = images
+      .filter((image) => image.url.trim() && image.label.trim())
+      .map((image) => image.label.trim().toLowerCase());
+    return new Set(labels).size === labels.length
+      ? null
+      : this.translations.t('admin.imageLabelDuplicate');
+  });
   protected readonly variantCount = computed(() => this.model().variants.length);
 
   /** Cross-field rule: several prices need unique names. Null when valid. */
@@ -328,7 +404,9 @@ export class ProductFormPage implements OnInit {
               name: variant.name ?? '',
               price: variant.price.basePrice,
             })),
-            imageUrl: product.images[0] ?? '',
+            images: product.images.length
+              ? product.images.map((image) => ({ url: image.url, label: image.label ?? '' }))
+              : [{ url: '', label: '' }],
             isActive: product.isActive,
           });
         },
@@ -345,12 +423,51 @@ export class ProductFormPage implements OnInit {
     }
   }
 
-  setImage(url: string): void {
-    this.model.update((current) => ({ ...current, imageUrl: url }));
+  addImage(): void {
+    this.model.update((current) =>
+      current.images.length >= MAX_IMAGES
+        ? current
+        : { ...current, images: [...current.images, { url: '', label: '' }] },
+    );
+  }
+
+  removeImage(index: number): void {
+    this.model.update((current) =>
+      current.images.length <= 1
+        ? current
+        : { ...current, images: current.images.filter((_, i) => i !== index) },
+    );
+  }
+
+  moveImage(index: number, delta: -1 | 1): void {
+    this.model.update((current) => {
+      const target = index + delta;
+      if (target < 0 || target >= current.images.length) {
+        return current;
+      }
+      const images = [...current.images];
+      [images[index], images[target]] = [images[target], images[index]];
+      return { ...current, images };
+    });
+  }
+
+  setImageUrl(index: number, url: string): void {
+    this.updateImage(index, { url });
+  }
+
+  setImageLabel(index: number, label: string): void {
+    this.updateImage(index, { label });
+  }
+
+  private updateImage(index: number, patch: Partial<ImageFormModel>): void {
+    this.model.update((current) => ({
+      ...current,
+      images: current.images.map((image, i) => (i === index ? { ...image, ...patch } : image)),
+    }));
   }
 
   submit(): void {
-    if (this.productForm().invalid() || this.variantsError()) {
+    if (this.productForm().invalid() || this.variantsError() || this.imagesError()) {
       return;
     }
 
@@ -368,7 +485,9 @@ export class ProductFormPage implements OnInit {
         name: variant.name.trim() || null,
         price: Number(variant.price ?? 0),
       })),
-      images: values.imageUrl.trim() ? [values.imageUrl.trim()] : [],
+      images: values.images
+        .filter((image) => image.url.trim())
+        .map((image) => ({ url: image.url.trim(), label: image.label.trim() || null })),
       attributes: this.existingAttributes,
       isActive: values.isActive,
     };

@@ -107,11 +107,11 @@ public sealed class DatabaseSeeder
         // Individual "ramos" (products) referenced by product-scoped offers below.
         var ramoPrimaveral = new Product(Guid.NewGuid(), "Ramo primaveral", "001",
             "Ramo de temporada con rosas y flores silvestres.", ramos.Id, Money.Of(850m),
-            new[] { LoremFlickr(800, 1000, "bouquet,flowers", lockId: 1) },
+            new[] { new ProductImage(LoremFlickr(800, 1000, "bouquet,flowers", lockId: 1)) },
             new[] { new ProductAttribute("Color", "Rosa"), new ProductAttribute("Tamaño", "Mediano") });
         var ramoRosasRojas = new Product(Guid.NewGuid(), "Ramo de rosas rojas", "002",
             "Doce rosas rojas clásicas para expresar amor.", ramos.Id, Money.Of(1200m),
-            new[] { LoremFlickr(800, 1000, "roses,red", lockId: 2) },
+            new[] { new ProductImage(LoremFlickr(800, 1000, "roses,red", lockId: 2)) },
             new[] { new ProductAttribute("Color", "Rojo"), new ProductAttribute("Cantidad", "12 rosas") });
 
         var products = new List<Product>
@@ -120,11 +120,11 @@ public sealed class DatabaseSeeder
             ramoRosasRojas,
             new(Guid.NewGuid(), "Arreglo en caja", "003",
                 "Arreglo floral en caja de regalo elegante.", arreglos.Id, Money.Of(1500m),
-                new[] { LoremFlickr(800, 1000, "flowers,box", lockId: 3) },
+                new[] { new ProductImage(LoremFlickr(800, 1000, "flowers,box", lockId: 3)) },
                 new[] { new ProductAttribute("Estilo", "Caja"), new ProductAttribute("Ocasión", "Cumpleaños") }),
             new(Guid.NewGuid(), "Suculenta decorativa", "004",
                 "Planta suculenta en maceta de cerámica.", plantas.Id, Money.Of(450m),
-                new[] { LoremFlickr(800, 1000, "succulent,plant", lockId: 4) },
+                new[] { new ProductImage(LoremFlickr(800, 1000, "succulent,plant", lockId: 4)) },
                 new[] { new ProductAttribute("Tipo", "Suculenta"), new ProductAttribute("Maceta", "Cerámica") })
         };
 

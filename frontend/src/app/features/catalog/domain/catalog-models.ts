@@ -20,6 +20,12 @@ export interface Price {
   appliedOffer: AppliedOffer | null;
 }
 
+/** A product photo. A labeled photo is also a selectable style (e.g. "Rosas rojas"). */
+export interface ProductImage {
+  url: string;
+  label: string | null;
+}
+
 /** A price option of a product (name is optional for single-price products). */
 export interface ProductVariant {
   name: string | null;
@@ -33,7 +39,8 @@ export interface Product {
   description: string;
   categoryId: string;
   categoryName: string;
-  images: string[];
+  /** Photos in display order; the first is the cover. */
+  images: ProductImage[];
   attributes: ProductAttribute[];
   /** Lowest price option ("from" price). */
   price: Price;

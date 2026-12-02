@@ -18,7 +18,7 @@ public static class ProductRules
         string name,
         string description,
         decimal basePrice,
-        IReadOnlyList<string>? images,
+        IReadOnlyList<ProductImageDto>? images,
         IReadOnlyList<ProductVariantDto>? variants = null)
     {
         var trimmedName = (name ?? string.Empty).Trim();
@@ -51,15 +51,26 @@ public static class ProductRules
             throw new DomainException($"Product price must be between {MinPrice} and {MaxPrice}.");
         }
 
-        var validImages = (images ?? Array.Empty<string>()).Where(i => !string.IsNullOrWhiteSpace(i)).ToList();
+        var validImages = (images ?? Array.Empty<ProductImageDto>())
+            .Where(i => !string.IsNullOrWhiteSpace(i.Url))
+            .ToList();
         if (validImages.Count == 0 || validImages.Count > MaxImages)
         {
             throw new DomainException($"Product needs between 1 and {MaxImages} images.");
         }
 
-        if (validImages.Any(i => !IsSafeImageUrl(i.Trim())))
+        if (validImages.Any(i => !IsSafeImageUrl(i.Url.Trim())))
         {
             throw new DomainException("Image URLs must be http(s) links or uploaded paths.");
+        }
+
+        var labels = validImages
+            .Select(i => i.Label?.Trim())
+            .Where(l => !string.IsNullOrEmpty(l))
+            .ToList();
+        if (labels.Distinct(StringComparer.OrdinalIgnoreCase).Count() != labels.Count)
+        {
+            throw new DomainException("Image style names must be unique within a product.");
         }
     }
 

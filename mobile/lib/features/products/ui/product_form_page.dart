@@ -25,7 +25,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
   late final TextEditingController _sku;
   late final TextEditingController _description;
   late final TextEditingController _price;
-  late List<String> _images;
+  late List<ProductImage> _images;
   String? _categoryId;
   late bool _isActive;
   bool _saving = false;
@@ -76,7 +76,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
     setState(() => _uploading = true);
     try {
       final url = await repo.uploadImage(picked.path);
-      if (mounted) setState(() => _images = [..._images, url]);
+      if (mounted) setState(() => _images = [..._images, ProductImage(url: url)]);
     } on AppError catch (e) {
       if (mounted) showMessage(context, e.message, isError: true);
     } finally {
@@ -112,8 +112,70 @@ class _ProductFormPageState extends State<ProductFormPage> {
     );
   }
 
+  /// Edit the style name of a photo, make it the cover, or remove it.
+  Future<void> _editImage(int index) async {
+    final image = _images[index];
+    final controller = TextEditingController(text: image.label ?? '');
+    final action = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: TextField(
+          controller: controller,
+          maxLength: 40,
+          decoration: InputDecoration(labelText: tr('products.styleName')),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'remove'),
+            child: Text(tr('products.removeImage')),
+          ),
+          if (index > 0)
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'cover'),
+              child: Text(tr('products.makeCover')),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, 'save'),
+            child: Text(tr('common.save')),
+          ),
+        ],
+      ),
+    );
+    final label = controller.text;
+    controller.dispose();
+    if (action == null || !mounted) return;
+    setState(() {
+      final next = [..._images];
+      switch (action) {
+        case 'remove':
+          next.removeAt(index);
+        case 'cover':
+          next
+            ..removeAt(index)
+            ..insert(0, image.withLabel(label));
+        default:
+          next[index] = image.withLabel(label);
+      }
+      _images = next;
+    });
+  }
+
+  String? get _imagesError {
+    if (_images.isEmpty) return tr('products.imageRequired');
+    final labels = [
+      for (final i in _images)
+        if (i.label != null) i.label!.toLowerCase(),
+    ];
+    return labels.toSet().length == labels.length ? null : tr('products.duplicateStyle');
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate() || _categoryId == null) return;
+    final imagesError = _imagesError;
+    if (imagesError != null) {
+      showMessage(context, imagesError, isError: true);
+      return;
+    }
     final store = context.read<ProductsStore>();
     final navigator = Navigator.of(context);
     setState(() => _saving = true);
@@ -153,34 +215,36 @@ class _ProductFormPageState extends State<ProductFormPage> {
           padding: const EdgeInsets.all(16),
           children: [
             Text(tr('products.images'), style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(tr('products.imagesHint'), style: TextStyle(fontSize: 12, color: t.fgMuted)),
             const SizedBox(height: 8),
             SizedBox(
-              height: 96,
+              height: 116,
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 children: [
-                  for (final url in _images)
+                  for (var i = 0; i < _images.length; i++)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: Stack(
-                        children: [
-                          ImageThumb(url: url, size: 96),
-                          Positioned(
-                            top: 0,
-                            right: 0,
-                            child: InkWell(
-                              onTap: () => setState(() => _images = [..._images]..remove(url)),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: t.fg,
-                                  shape: BoxShape.circle,
-                                ),
-                                padding: const EdgeInsets.all(2),
-                                child: Icon(Icons.close, size: 16, color: t.surface),
+                      child: InkWell(
+                        onTap: () => _editImage(i),
+                        borderRadius: BorderRadius.circular(10),
+                        child: SizedBox(
+                          width: 96,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ImageThumb(url: _images[i].url, size: 96),
+                              const SizedBox(height: 2),
+                              Text(
+                                _images[i].label ?? (i == 0 ? tr('products.cover') : ''),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 11, color: t.fgMuted),
                               ),
-                            ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   InkWell(

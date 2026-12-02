@@ -16,6 +16,11 @@ export interface PriceDto {
   appliedOffer: { id: string; name: string; type: string; value: number; iconName: string | null } | null;
 }
 
+export interface ProductImageDto {
+  url: string;
+  label: string | null;
+}
+
 export interface ProductVariantDto {
   name: string | null;
   price: PriceDto;
@@ -28,7 +33,7 @@ export interface ProductDto {
   description: string;
   categoryId: string;
   categoryName: string;
-  images: string[];
+  images: ProductImageDto[];
   attributes: { key: string; value: string }[];
   price: PriceDto;
   variants?: ProductVariantDto[];
@@ -81,7 +86,7 @@ export function mapProduct(dto: ProductDto): Product {
     description: dto.description,
     categoryId: dto.categoryId,
     categoryName: dto.categoryName,
-    images: dto.images ?? [],
+    images: (dto.images ?? []).map((image) => ({ url: image.url, label: image.label ?? null })),
     attributes: dto.attributes ?? [],
     price: mapPrice(dto.price),
     // Older API responses carry no variants: treat them as a single unnamed price.
