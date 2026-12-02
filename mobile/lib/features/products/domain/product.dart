@@ -5,6 +5,19 @@ class ProductAttribute {
   final String value;
 }
 
+/// A product photo. A labeled photo is also a style customers can pick (e.g. "Rosas rojas").
+class ProductImage {
+  const ProductImage({required this.url, this.label});
+
+  final String url;
+  final String? label;
+
+  ProductImage withLabel(String? value) {
+    final trimmed = value?.trim();
+    return ProductImage(url: url, label: trimmed == null || trimmed.isEmpty ? null : trimmed);
+  }
+}
+
 class Product {
   const Product({
     required this.id,
@@ -27,14 +40,14 @@ class Product {
   final String description;
   final String categoryId;
   final String categoryName;
-  final List<String> images;
+  final List<ProductImage> images;
   final List<ProductAttribute> attributes;
   final double basePrice;
   final double finalPrice;
   final bool hasDiscount;
   final bool isActive;
 
-  String? get firstImage => images.isEmpty ? null : images.first;
+  String? get firstImage => images.isEmpty ? null : images.first.url;
 }
 
 /// Editable product payload (create or update).
@@ -55,7 +68,7 @@ class ProductDraft {
   final String description;
   final String categoryId;
   final double basePrice;
-  final List<String> images;
+  final List<ProductImage> images;
   final List<ProductAttribute> attributes;
   final bool isActive;
 }

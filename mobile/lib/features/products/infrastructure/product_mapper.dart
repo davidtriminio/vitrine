@@ -14,7 +14,10 @@ Product productFromDto(Map<String, dynamic> dto) {
     description: (dto['description'] as String?) ?? '',
     categoryId: dto['categoryId'] as String,
     categoryName: (dto['categoryName'] as String?) ?? '',
-    images: (dto['images'] as List<dynamic>? ?? const []).cast<String>(),
+    images: (dto['images'] as List<dynamic>? ?? const [])
+        .cast<Map<String, dynamic>>()
+        .map((i) => ProductImage(url: i['url'] as String, label: i['label'] as String?))
+        .toList(),
     attributes: attributes,
     basePrice: (price['basePrice'] as num).toDouble(),
     finalPrice: (price['finalPrice'] as num).toDouble(),
@@ -40,7 +43,7 @@ Map<String, dynamic> productDraftToDto(ProductDraft draft) => {
       'description': draft.description,
       'categoryId': draft.categoryId,
       'basePrice': draft.basePrice,
-      'images': draft.images,
+      'images': draft.images.map((i) => {'url': i.url, 'label': i.label}).toList(),
       'attributes': draft.attributes
           .map((a) => {'key': a.key, 'value': a.value})
           .toList(),

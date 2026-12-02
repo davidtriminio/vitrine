@@ -22,6 +22,9 @@ public sealed record PriceDto(
     bool HasDiscount,
     AppliedOfferDto? AppliedOffer);
 
+/// <summary>A product photo; a non-empty <c>Label</c> makes it a selectable style.</summary>
+public sealed record ProductImageDto(string Url, string? Label = null);
+
 /// <summary>A price option of a product (name is optional) with its own offer-aware price.</summary>
 public sealed record ProductVariantResponse(string? Name, PriceDto Price);
 
@@ -39,7 +42,7 @@ public sealed record ProductResponse(
     string Description,
     Guid CategoryId,
     string CategoryName,
-    IReadOnlyList<string> Images,
+    IReadOnlyList<ProductImageDto> Images,
     IReadOnlyList<ProductAttributeDto> Attributes,
     PriceDto Price,
     bool IsActive,
@@ -55,7 +58,7 @@ public sealed record CreateProductRequest(
     string Description,
     Guid CategoryId,
     decimal BasePrice,
-    IReadOnlyList<string>? Images,
+    IReadOnlyList<ProductImageDto>? Images,
     IReadOnlyList<ProductAttributeDto>? Attributes,
     bool IsActive = true,
     IReadOnlyList<ProductVariantDto>? Variants = null);
@@ -66,7 +69,7 @@ public sealed record UpdateProductRequest(
     string Description,
     Guid CategoryId,
     decimal BasePrice,
-    IReadOnlyList<string>? Images,
+    IReadOnlyList<ProductImageDto>? Images,
     IReadOnlyList<ProductAttributeDto>? Attributes,
     bool IsActive,
     IReadOnlyList<ProductVariantDto>? Variants = null);

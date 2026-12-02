@@ -1,9 +1,9 @@
 import { Injectable } from '@angular/core';
-import { Product, ProductVariant } from '../domain/catalog-models';
+import { Product, ProductImage, ProductVariant } from '../domain/catalog-models';
 
 /**
  * Builds a wa.me deep link with a pre-filled order message (product name, SKU/id,
- * characteristics, image and the customer's custom note). The destination number is
+ * characteristics, chosen style, product link and the customer's custom note). The destination number is
  * the brand's configurable WhatsApp number — never hardcoded.
  */
 @Injectable({ providedIn: 'root' })
@@ -15,10 +15,15 @@ export class WhatsappService {
     variant: ProductVariant | null = null,
     customPrice: number | null = null,
     productUrl: string | null = null,
+    style: ProductImage | null = null,
   ): string {
     const lines: string[] = [];
     lines.push(`Hola, me interesa este producto:`);
     lines.push(`• ${product.name} (${product.sku})`);
+
+    if (style?.label) {
+      lines.push(`• Estilo: ${style.label}`);
+    }
 
     if (customPrice === null && variant?.name) {
       lines.push(`• Tamaño: ${variant.name}`);
@@ -36,12 +41,10 @@ export class WhatsappService {
       lines.push(`• Precio: L ${price.finalPrice.toFixed(2)}`);
     }
 
+    // Only the product link goes in the message: WhatsApp builds the image preview from it
+    // (see the backend share page), so the raw image URL is never pasted.
     if (productUrl) {
       lines.push(`• Ver en la web: ${productUrl}`);
-    }
-
-    if (product.images.length > 0) {
-      lines.push(product.images[0]);
     }
 
     const note = customMessage.trim();

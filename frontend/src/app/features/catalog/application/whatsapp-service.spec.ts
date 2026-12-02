@@ -19,7 +19,7 @@ function buildProduct(): Product {
     description: '',
     categoryId: 'c1',
     categoryName: 'Ramos',
-    images: ['https://img/1.jpg'],
+    images: [{ url: 'https://img/1.jpg', label: null }],
     attributes: [{ key: 'Color', value: 'Rosa' }],
     price: PRICE,
     variants: [{ name: null, price: PRICE }],
@@ -69,5 +69,29 @@ describe('WhatsappService', () => {
     expect(text).toContain('Otro precio propuesto: L 600.00 (sujeto a confirmación)');
     expect(text).not.toContain('Precio: L');
     expect(text).not.toContain('Tamaño: Grande');
+  });
+
+  it('never pastes the image URL; the product link carries the preview', () => {
+    const link = service.buildLink('50499998888', buildProduct(), '', null, null, 'https://api.com/share/products/p1');
+    const text = decodeURIComponent(link.split('text=')[1]);
+    expect(text).not.toContain('https://img/1.jpg');
+    expect(text).toContain('Ver en la web: https://api.com/share/products/p1');
+  });
+
+  it('adds the chosen style name when the photo has one', () => {
+    const style = { url: 'https://img/2.jpg', label: 'Rosas rojas' };
+    const text = decodeURIComponent(
+      service.buildLink('50499998888', buildProduct(), '', null, null, null, style).split('text=')[1],
+    );
+    expect(text).toContain('Estilo: Rosas rojas');
+    expect(text).not.toContain('https://img/2.jpg');
+  });
+
+  it('omits the style line for an unlabeled photo', () => {
+    const style = { url: 'https://img/2.jpg', label: null };
+    const text = decodeURIComponent(
+      service.buildLink('50499998888', buildProduct(), '', null, null, null, style).split('text=')[1],
+    );
+    expect(text).not.toContain('Estilo');
   });
 });

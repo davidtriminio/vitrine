@@ -134,7 +134,7 @@ public sealed class ProductService : IProductService
             request.Description,
             request.CategoryId,
             Money.Of(request.BasePrice),
-            request.Images,
+            CatalogMapper.ToDomainImages(request.Images),
             CatalogMapper.ToDomainAttributes(request.Attributes),
             request.IsActive,
             _clock.UtcNow,
@@ -166,7 +166,7 @@ public sealed class ProductService : IProductService
             request.Description,
             request.CategoryId,
             Money.Of(request.BasePrice),
-            request.Images ?? new List<string>(),
+            CatalogMapper.ToDomainImages(request.Images),
             CatalogMapper.ToDomainAttributes(request.Attributes),
             request.IsActive,
             CatalogMapper.ToDomainVariants(request.Variants));

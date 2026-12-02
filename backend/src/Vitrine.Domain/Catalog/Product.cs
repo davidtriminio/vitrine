@@ -11,7 +11,7 @@ public sealed class Product
     /// <summary>Minimum SKU width; shorter numeric codes are left-padded with zeros.</summary>
     public const int SkuWidth = 3;
 
-    private readonly List<string> _images = new();
+    private readonly List<ProductImage> _images = new();
     private readonly List<ProductAttribute> _attributes = new();
     private readonly List<ProductVariant> _variants = new();
 
@@ -24,7 +24,8 @@ public sealed class Product
     public bool IsActive { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
-    public IReadOnlyList<string> Images => _images;
+    /// <summary>Photos in display order; the first one is the cover.</summary>
+    public IReadOnlyList<ProductImage> Images => _images;
     public IReadOnlyList<ProductAttribute> Attributes => _attributes;
 
     /// <summary>
@@ -49,7 +50,7 @@ public sealed class Product
         string description,
         Guid categoryId,
         Money basePrice,
-        IEnumerable<string>? images = null,
+        IEnumerable<ProductImage>? images = null,
         IEnumerable<ProductAttribute>? attributes = null,
         bool isActive = true,
         DateTimeOffset? createdAt = null,
@@ -67,7 +68,7 @@ public sealed class Product
 
         if (images is not null)
         {
-            _images.AddRange(images.Where(i => !string.IsNullOrWhiteSpace(i)).Select(i => i.Trim()));
+            _images.AddRange(images);
         }
 
         if (attributes is not null)
@@ -82,7 +83,7 @@ public sealed class Product
         string description,
         Guid categoryId,
         Money basePrice,
-        IEnumerable<string> images,
+        IEnumerable<ProductImage> images,
         IEnumerable<ProductAttribute> attributes,
         bool isActive,
         IEnumerable<ProductVariant>? variants = null)
@@ -93,7 +94,7 @@ public sealed class Product
         IsActive = isActive;
 
         _images.Clear();
-        _images.AddRange(images.Where(i => !string.IsNullOrWhiteSpace(i)).Select(i => i.Trim()));
+        _images.AddRange(images);
 
         _attributes.Clear();
         _attributes.AddRange(attributes);

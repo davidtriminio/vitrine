@@ -90,7 +90,7 @@ public sealed class SecurityAndValidationTests : IClassFixture<VitrineApiFactory
 
         var response = await client.PostAsJsonAsync("/api/v1/products",
             new CreateProductRequest("Variant bouquet", UniqueSku(), "A bouquet in two sizes", categories![0].Id,
-                0m, new[] { "/uploads/a.jpg" }, null, true, variants));
+                0m, new[] { new ProductImageDto("/uploads/a.jpg") }, null, true, variants));
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         var product = await response.Content.ReadFromJsonAsync<ProductResponse>();
@@ -110,7 +110,7 @@ public sealed class SecurityAndValidationTests : IClassFixture<VitrineApiFactory
 
         var response = await client.PostAsJsonAsync("/api/v1/products",
             new CreateProductRequest("Bad variants", UniqueSku(), "A bouquet in two sizes", categories![0].Id,
-                0m, new[] { "/uploads/a.jpg" }, null, true, variants));
+                0m, new[] { new ProductImageDto("/uploads/a.jpg") }, null, true, variants));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
