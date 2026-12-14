@@ -33,7 +33,7 @@ public sealed class ShareEndpointTests : IClassFixture<VitrineApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("og:title");
-        html.Should().Contain($"https://vitrine-rho-navy.vercel.app/producto/{id}");
+        html.Should().Contain($"https://www.atelierfloralhn.com/producto/{id}");
         html.Should().NotContain("localhost:4200/producto");
     }
 
